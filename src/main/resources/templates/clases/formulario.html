@@ -12,6 +12,8 @@
 
 <body class="bg-light">
 
+<div th:replace="~{componentes/menu :: menu}"></div>
+
 <div class="container py-5">
 
     <div class="row justify-content-center">
@@ -66,7 +68,7 @@
                         <!-- Entrenador (CORREGIDO con name="entrenadorId") -->
                         <div class="mb-3">
                             <label class="form-label">Entrenador</label>
-                            
+
                             <select name="entrenadorId" class="form-select" required>
                                 <option value="">Seleccione un entrenador</option>
                                 <option th:each="entrenador : ${entrenadores}"

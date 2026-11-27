@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<body>
+
+<nav th:fragment="menu" class="navbar navbar-dark bg-dark px-3">
+
+    <span class="navbar-brand">Gimnasio</span>
+
+    <div class="d-flex align-items-center gap-3 flex-wrap me-auto">
+
+        <a th:href="@{/usuarios/perfil}"
+           class="text-white text-decoration-none">
+            Mi Perfil
+        </a>
+
+        <a sec:authorize="hasRole('ADMIN')"
+           th:href="@{/usuarios}"
+           class="text-white text-decoration-none">
+            Usuarios
+        </a>
+
+        <a sec:authorize="hasAnyRole('ADMIN', 'ENTRENADOR')"
+           th:href="@{/clases}"
+           class="text-white text-decoration-none">
+            Clases
+        </a>
+
+        <a sec:authorize="hasRole('ADMIN')"
+           th:href="@{/reservaciones}"
+           class="text-white text-decoration-none">
+            Reservaciones
+        </a>
+
+        <a sec:authorize="hasRole('ADMIN')"
+           th:href="@{/pagos/nuevo}"
+           class="text-white text-decoration-none">
+            Registrar Pago
+        </a>
+
+        <a sec:authorize="hasAnyRole('ADMIN', 'ENTRENADOR')"
+           th:href="@{/pagos/morosos}"
+           class="text-white text-decoration-none">
+            Clientes Morosos
+        </a>
+
+        <a sec:authorize="hasRole('CLIENTE')"
+           th:href="@{/pagos/estado}"
+           class="text-white text-decoration-none">
+            Mi Membresía
+        </a>
+
+        <a sec:authorize="hasRole('CLIENTE')"
+           th:href="@{/pagos/historial}"
+           class="text-white text-decoration-none">
+            Historial de Pagos
+        </a>
+
+        <a sec:authorize="hasRole('CLIENTE')"
+           th:href="@{/reservaciones/nueva}"
+           class="text-white text-decoration-none">
+            Clases Disponibles
+        </a>
+
+        <a sec:authorize="hasRole('CLIENTE')"
+           th:href="@{/reservaciones/mis-reservaciones}"
+           class="text-white text-decoration-none">
+            Mis Reservaciones
+        </a>
+
+    </div>
+
+    <div class="d-flex align-items-center gap-3 ms-auto">
+
+        <span class="text-white">
+            Hola, <b sec:authentication="name"></b>
+        </span>
+
+        <form th:action="@{/logout}" method="post">
+            <button class="btn btn-outline-light btn-sm">
+                Salir
+            </button>
+        </form>
+
+    </div>
+
+</nav>
+
+</body>
+</html>

@@ -1,7 +1,4 @@
-
 package com.proyecto.gimnasio.security;
-
-import java.util.concurrent.ExecutionException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -18,7 +15,7 @@ public class SecurityConfig {
         private boolean securityEnabled;
 
         @Bean
-        public SecurityFilterChain filterChain(HttpSecurity http) throws ExecutionException {
+        public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
                 if (!securityEnabled) {
                         http
@@ -55,6 +52,26 @@ public class SecurityConfig {
                                                                 "/reservaciones/mis-reservaciones")
                                                 .hasRole("CLIENTE")
 
+                                                // Registro de pagos: administrador
+                                                .requestMatchers(
+                                                                "/pagos/nuevo",
+                                                                "/pagos/guardar")
+                                                .hasRole("ADMIN")
+
+                                                // Consulta de clientes morosos
+                                                .requestMatchers("/pagos/morosos")
+                                                .hasAnyRole("ADMIN", "ENTRENADOR")
+
+                                                // Estado e historial de pagos: cliente
+                                                .requestMatchers(
+                                                                "/pagos/estado",
+                                                                "/pagos/historial")
+                                                .hasRole("CLIENTE")
+
+                                                // Restringir otras rutas de pagos
+                                                .requestMatchers("/pagos", "/pagos/**")
+                                                .denyAll()
+
                                                 // Gestión de usuarios: administrador
                                                 .requestMatchers(
                                                                 "/usuarios/nuevo",
@@ -63,10 +80,10 @@ public class SecurityConfig {
                                                                 "/usuarios/*/eliminar")
                                                 .hasRole("ADMIN")
 
-                                                // Perfil del cliente autenticado (CLIENTE y ADMIN)
+                                                // Perfil del usuario autenticado
                                                 .requestMatchers("/perfil", "/usuarios/perfil",
                                                                 "/perfil/actualizar", "/usuarios/perfil/actualizar")
-                                                .hasAnyRole("CLIENTE", "ADMIN")
+                                                .hasAnyRole("CLIENTE", "ADMIN", "ENTRENADOR")
 
                                                 // Consulta de usuarios
                                                 .requestMatchers(

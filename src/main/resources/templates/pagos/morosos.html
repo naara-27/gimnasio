@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Clientes Morosos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<div th:replace="~{componentes/menu :: menu}"></div>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h4 class="mb-0">Lista de Clientes Morosos</h4>
+
+        <a sec:authorize="hasRole('ADMIN')"
+           th:href="@{/pagos/nuevo}"
+           class="btn btn-primary">
+            Registrar Pago
+        </a>
+
+    </div>
+
+    <p>
+        <strong>Total de clientes morosos:</strong>
+        <span th:text="${#lists.size(clientes)}"></span>
+    </p>
+
+    <table class="table table-striped align-middle">
+
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Cédula</th>
+                <th>Email</th>
+                <th>Teléfono</th>
+                <th>Estado de membresía</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <tr th:each="c : ${clientes}">
+
+                <td th:text="${c.id}"></td>
+                <td th:text="${c.nombre}"></td>
+                <td th:text="${c.cedula}"></td>
+                <td th:text="${c.email}"></td>
+                <td th:text="${c.telefono}"></td>
+
+                <td>
+                    <span class="badge bg-danger">MOROSO</span>
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(clientes)}">
+                <td colspan="6" class="text-center text-muted">
+                    No hay clientes morosos en el sistema
+                </td>
+            </tr>
+
+        </tbody>
+
+    </table>
+
+    <a th:href="@{/usuarios/perfil}" class="btn btn-secondary">
+        Regresar
+    </a>
+
+</div>
+
+</body>
+</html>
