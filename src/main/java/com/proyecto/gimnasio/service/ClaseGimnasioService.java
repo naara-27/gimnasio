@@ -1,11 +1,12 @@
-
 package com.proyecto.gimnasio.service;
 
 import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.proyecto.gimnasio.exception.ReglaCancelacionException;
 import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 
@@ -13,9 +14,13 @@ import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 public class ClaseGimnasioService {
 
     private final ClaseGimnasioRepository repository;
+    private final CancelacionReservaService cancelacionReservaService;
 
-    public ClaseGimnasioService(ClaseGimnasioRepository repository) {
+    public ClaseGimnasioService(
+            ClaseGimnasioRepository repository,
+            CancelacionReservaService cancelacionReservaService) {
         this.repository = repository;
+        this.cancelacionReservaService = cancelacionReservaService;
     }
 
     // Listar todas las clases
@@ -40,6 +45,7 @@ public class ClaseGimnasioService {
     }
 
     // Guardar una clase
+    @Transactional
     public ClaseGimnasio guardar(ClaseGimnasio clase) {
 
         validarHorario(clase);
@@ -47,6 +53,18 @@ public class ClaseGimnasioService {
         clase.calcularHoraFinalizacion();
 
         return repository.save(clase);
+    }
+
+    // Cancelar una clase sin borrar su historial y cancelar reservas activas (R9)
+    @Transactional
+    public int cancelarClase(Long id) {
+        ClaseGimnasio clase = repository.findById(id)
+                .orElseThrow(() -> new ReglaCancelacionException("No se encontró la clase"));
+
+        // Conserva la clase en la base de datos sin borrar su historial.
+        repository.save(clase);
+
+        return cancelacionReservaService.cancelarReservasPorClase(id);
     }
 
     // Validar que el entrenador no tenga horarios cruzados
@@ -90,10 +108,10 @@ public class ClaseGimnasioService {
     }
 
     // Eliminar una clase
+    @Transactional
     public void eliminar(Long id) {
         ClaseGimnasio clase = buscarPorId(id);
         repository.delete(clase);
     }
 }
-
 

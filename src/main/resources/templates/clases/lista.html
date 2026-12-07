@@ -87,7 +87,7 @@
                             <td th:text="${clase.cupoMaximo}"></td>
 
                             <td>
-                                <div class="d-flex gap-1">
+                                <div class="d-flex gap-1 flex-wrap">
 
                                     <a th:href="@{/clases/{id}(id=${clase.id})}"
                                        class="btn btn-sm btn-info">
@@ -98,6 +98,17 @@
                                        class="btn btn-sm btn-warning">
                                         Editar
                                     </a>
+
+                                    <form th:action="@{/clases/{id}/cancelar(id=${clase.id})}"
+                                          method="post"
+                                          onsubmit="return confirm('¿Desea cancelar esta clase? Las reservas activas pasarán a CANCELADA_POR_CLASE sin borrar el historial.')">
+
+                                        <button type="submit"
+                                                class="btn btn-sm btn-secondary">
+                                            Cancelar clase
+                                        </button>
+
+                                    </form>
 
                                     <form th:action="@{/clases/{id}/eliminar(id=${clase.id})}"
                                           method="post"

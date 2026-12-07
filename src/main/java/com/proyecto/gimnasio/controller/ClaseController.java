@@ -1,4 +1,3 @@
-
 package com.proyecto.gimnasio.controller;
 
 import java.util.List;
@@ -14,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.proyecto.gimnasio.exception.ReglaCancelacionException;
 import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
@@ -162,6 +162,28 @@ public class ClaseController {
             model.addAttribute("error", e.getMessage());
             return "clases/formulario";
         }
+    }
+
+    // Cancelar una clase sin borrar su historial y cancelar reservas activas (R9)
+    @PostMapping("/{id}/cancelar")
+    public String cancelar(
+            @PathVariable Long id,
+            RedirectAttributes flash) {
+
+        try {
+            int canceladas = service.cancelarClase(id);
+            flash.addFlashAttribute(
+                    "ok",
+                    "Clase cancelada. Se cancelaron " + canceladas + " reservación(es) activa(s).");
+
+        } catch (ReglaCancelacionException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+
+        } catch (RuntimeException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/clases";
     }
 
     // Consultar detalles de una clase

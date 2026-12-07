@@ -35,6 +35,25 @@ public class SecurityConfig {
                                                                 "/usuarios/reset-password")
                                                 .permitAll()
 
+                                                // Módulo 5: Cancelación de clases (entrenador y administrador)
+                                                .requestMatchers("/clases/*/cancelar")
+                                                .hasAnyRole("ADMIN", "ENTRENADOR")
+
+                                                // Módulo 5: Monitoreo de reservas (administrador y entrenador)
+                                                .requestMatchers("/monitoreo/reservas", "/monitoreo/reservas/**")
+                                                .hasAnyRole("ADMIN", "ENTRENADOR")
+
+                                                // Módulo 5: Cancelación administrativa sin límite de 15 min
+                                                .requestMatchers("/admin/reservas/**")
+                                                .hasRole("ADMIN")
+
+                                                // Módulo 5: Reservas activas, historial y cancelación del cliente
+                                                .requestMatchers(
+                                                                "/reservas/activas",
+                                                                "/reservas/historial",
+                                                                "/reservas/*/cancelar-cliente")
+                                                .hasAnyRole("CLIENTE", "ADMIN", "ENTRENADOR")
+
                                                 // Reservaciones: administrador
                                                 .requestMatchers("/reservaciones").hasRole("ADMIN")
 

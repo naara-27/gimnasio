@@ -27,6 +27,12 @@
             Clases
         </a>
 
+        <a sec:authorize="hasAnyRole('ADMIN', 'ENTRENADOR')"
+           th:href="@{/monitoreo/reservas}"
+           class="text-white text-decoration-none">
+            Monitoreo Reservas
+        </a>
+
         <a sec:authorize="hasRole('ADMIN')"
            th:href="@{/reservaciones}"
            class="text-white text-decoration-none">
@@ -67,6 +73,18 @@
            th:href="@{/reservaciones/mis-reservaciones}"
            class="text-white text-decoration-none">
             Mis Reservaciones
+        </a>
+
+        <a sec:authorize="hasRole('CLIENTE')"
+           th:href="@{/reservas/activas}"
+           class="text-white text-decoration-none">
+            Reservas Activas
+        </a>
+
+        <a sec:authorize="hasRole('CLIENTE')"
+           th:href="@{/reservas/historial}"
+           class="text-white text-decoration-none">
+            Historial Reservas
         </a>
 
     </div>

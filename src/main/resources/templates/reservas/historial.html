@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial de Reservas</title>
+</head>
+<body>
+    <div th:replace="~{componentes/menu :: menu}"></div>
+
+    <h2>Historial de Reservas</h2>
+
+    <table border="1" th:if="${reservas != null and !#lists.isEmpty(reservas)}">
+        <thead>
+            <tr>
+                <th>Clase</th>
+                <th>Fecha</th>
+                <th>Hora Inicio</th>
+                <th>Fecha Reservación</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="r : ${reservas}">
+                <td th:text="${r.clase.nombre}">Clase</td>
+                <td th:text="${r.clase.fecha}">2026-12-07</td>
+                <td th:text="${r.clase.horaInicio}">10:00</td>
+                <td th:text="${r.fechaReservacion}">2026-12-01T09:00</td>
+                <td th:text="${r.estado}">CONFIRMADA</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p th:if="${reservas == null or #lists.isEmpty(reservas)}">No tienes registros en tu historial.</p>
+
+    <a th:href="@{/reservas/activas}">Ver reservas activas</a>
+</body>
+</html>
