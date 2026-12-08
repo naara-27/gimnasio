@@ -1,27 +1,92 @@
-
 package com.proyecto.gimnasio.repository;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Reservacion;
 
 public interface ReservacionRepository extends JpaRepository<Reservacion, Long> {
 
-    // Consultar reservaciones de un cliente
+    // Reservaciones de un cliente (activas e históricas)
     List<Reservacion> findByClienteId(Long clienteId);
 
-    // Consultar reservaciones de una clase
-    List<Reservacion> findByClaseIdAndEstado(Long claseId, String estado);
-
-    // Verificar si el cliente ya reservó una clase con ese nombre
-    boolean existsByClienteIdAndNombreClaseAndEstado(
+    // R5: verificar duplicado activo en la misma clase
+    boolean existsByClienteIdAndClaseIdAndEstado(
             Long clienteId,
-            String nombreClase,
-            String estado);
+            Long claseId,
+            EstadoReserva estado);
 
-    // Contar reservaciones confirmadas de una clase
-    long countByClaseIdAndEstado(Long claseId, String estado);
+    // Verificar si el cliente ya tiene cualquier reserva (para el sembrado de demo)
+    boolean existsByClienteIdAndClaseId(Long clienteId, Long claseId);
+
+    // R2: cantidad de reservas activas de una clase
+    @Query("""
+            SELECT COUNT(r)
+            FROM Reservacion r
+            WHERE r.clase.id = :claseId
+            AND r.estado = com.proyecto.gimnasio.model.EstadoReserva.ACTIVA
+            """)
+    long contarActivasPorClase(@Param("claseId") Long claseId);
+
+    // R4: reservas activas del cliente que se traslapan con un horario
+    @Query("""
+            SELECT COUNT(r)
+            FROM Reservacion r
+            WHERE r.cliente.id = :clienteId
+            AND r.estado = com.proyecto.gimnasio.model.EstadoReserva.ACTIVA
+            AND r.clase.fecha = :fecha
+            AND r.clase.horaInicio < :horaFin
+            AND r.clase.horaFinalizacion > :horaInicio
+            """)
+    long contarTraslapadas(
+            @Param("clienteId") Long clienteId,
+            @Param("fecha") LocalDate fecha,
+            @Param("horaInicio") LocalTime horaInicio,
+            @Param("horaFin") LocalTime horaFin);
+
+    // Reservas activas de un cliente ordenadas por fecha y hora de la clase
+    @Query("""
+            SELECT r
+            FROM Reservacion r
+            WHERE r.cliente.id = :clienteId
+            AND r.estado = com.proyecto.gimnasio.model.EstadoReserva.ACTIVA
+            ORDER BY r.clase.fecha ASC, r.clase.horaInicio ASC
+            """)
+    List<Reservacion> buscarActivasPorCliente(@Param("clienteId") Long clienteId);
+
+    // Historial completo del cliente (activas y canceladas)
+    @Query("""
+            SELECT r
+            FROM Reservacion r
+            WHERE r.cliente.id = :clienteId
+            ORDER BY r.clase.fecha DESC, r.clase.horaInicio DESC
+            """)
+    List<Reservacion> buscarHistorialPorCliente(@Param("clienteId") Long clienteId);
+
+    // Reservas activas de una clase para cuando se cancela la clase (R9)
+    @Query("""
+            SELECT r
+            FROM Reservacion r
+            WHERE r.clase.id = :claseId
+            AND r.estado = com.proyecto.gimnasio.model.EstadoReserva.ACTIVA
+            """)
+    List<Reservacion> buscarActivasPorClase(@Param("claseId") Long claseId);
+
+    // Monitoreo con filtros opcionales por clase y estado
+    @Query("""
+            SELECT r
+            FROM Reservacion r
+            WHERE (:claseId IS NULL OR r.clase.id = :claseId)
+            AND (:estado IS NULL OR r.estado = :estado)
+            ORDER BY r.clase.fecha DESC, r.clase.horaInicio DESC
+            """)
+    List<Reservacion> buscarConFiltros(
+            @Param("claseId") Long claseId,
+            @Param("estado") EstadoReserva estado);
 }
-

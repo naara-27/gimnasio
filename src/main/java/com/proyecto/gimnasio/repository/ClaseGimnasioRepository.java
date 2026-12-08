@@ -17,6 +17,20 @@ public interface ClaseGimnasioRepository extends JpaRepository<ClaseGimnasio, Lo
     List<ClaseGimnasio> findByNombreContainingIgnoreCaseOrTipoContainingIgnoreCase(
             String nombre, String tipo);
 
+    // Clases de un entrenador, con búsqueda opcional por nombre o tipo
+    @Query("""
+        SELECT c
+        FROM ClaseGimnasio c
+        WHERE c.entrenador.id = :entrenadorId
+        AND (:q IS NULL OR :q = ''
+             OR LOWER(c.nombre) LIKE LOWER(CONCAT('%', :q, '%'))
+             OR LOWER(c.tipo) LIKE LOWER(CONCAT('%', :q, '%')))
+        ORDER BY c.fecha ASC, c.horaInicio ASC
+        """)
+    List<ClaseGimnasio> buscarPorEntrenador(
+            @Param("entrenadorId") Long entrenadorId,
+            @Param("q") String q);
+
     @Query("""
         SELECT COUNT(c)
         FROM ClaseGimnasio c

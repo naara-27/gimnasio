@@ -45,20 +45,6 @@ public class UsuarioService {
     }
 
     @Transactional
-    public void actualizarPassword(String email, String nuevaPassword) {
-
-        Usuario cliente = repo.findByEmail(email)
-                .orElseThrow(() -> new IllegalArgumentException("El correo no se encuentra registrado."));
-
-        if (nuevaPassword == null || nuevaPassword.isBlank()) {
-            throw new IllegalArgumentException("La contraseña es obligatoria.");
-        }
-
-        cliente.setPassword(passwordEncoder.encode(nuevaPassword));
-        repo.save(cliente);
-    }
-
-    @Transactional
     public Usuario actualizarPerfilCliente(Usuario clienteForm, String nuevaPassword) {
 
         Usuario existente = repo.findById(clienteForm.getId())

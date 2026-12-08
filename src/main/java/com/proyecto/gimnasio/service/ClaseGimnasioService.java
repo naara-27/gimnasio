@@ -44,6 +44,11 @@ public class ClaseGimnasioService {
                 .findByNombreContainingIgnoreCaseOrTipoContainingIgnoreCase(q, q);
     }
 
+    // Buscar solo las clases asignadas a un entrenador (alcance del entrenador)
+    public List<ClaseGimnasio> buscarPorEntrenador(Long entrenadorId, String q) {
+        return repository.buscarPorEntrenador(entrenadorId, q);
+    }
+
     // Guardar una clase
     @Transactional
     public ClaseGimnasio guardar(ClaseGimnasio clase) {
@@ -61,7 +66,9 @@ public class ClaseGimnasioService {
         ClaseGimnasio clase = repository.findById(id)
                 .orElseThrow(() -> new ReglaCancelacionException("No se encontró la clase"));
 
-        // Conserva la clase en la base de datos sin borrar su historial.
+        // La clase se conserva para el historial, pero queda marcada como cancelada
+        // y ya no puede recibir nuevas matrículas.
+        clase.setCancelada(true);
         repository.save(clase);
 
         return cancelacionReservaService.cancelarReservasPorClase(id);

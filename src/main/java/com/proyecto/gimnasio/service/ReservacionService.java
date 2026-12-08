@@ -1,137 +1,168 @@
-
 package com.proyecto.gimnasio.service;
 
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.proyecto.gimnasio.exception.ReglaReservaException;
 import com.proyecto.gimnasio.model.ClaseGimnasio;
-import com.proyecto.gimnasio.model.Usuario;
+import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Reservacion;
+import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
-import com.proyecto.gimnasio.repository.UsuarioRepository;
 import com.proyecto.gimnasio.repository.ReservacionRepository;
+import com.proyecto.gimnasio.repository.UsuarioRepository;
 
 @Service
 public class ReservacionService {
 
-        private final ReservacionRepository reservacionRepository;
-        private final UsuarioRepository clienteRepository;
-        private final ClaseGimnasioRepository claseRepository;
+    private final ReservacionRepository reservacionRepository;
+    private final UsuarioRepository clienteRepository;
+    private final ClaseGimnasioRepository claseRepository;
+    private final PagoService pagoService;
 
-        public ReservacionService(
-                        ReservacionRepository reservacionRepository,
-                        UsuarioRepository clienteRepository,
-                        ClaseGimnasioRepository claseRepository) {
+    public ReservacionService(
+            ReservacionRepository reservacionRepository,
+            UsuarioRepository clienteRepository,
+            ClaseGimnasioRepository claseRepository,
+            PagoService pagoService) {
 
-                this.reservacionRepository = reservacionRepository;
-                this.clienteRepository = clienteRepository;
-                this.claseRepository = claseRepository;
+        this.reservacionRepository = reservacionRepository;
+        this.clienteRepository = clienteRepository;
+        this.claseRepository = claseRepository;
+        this.pagoService = pagoService;
+    }
+
+    // Listar todas las reservaciones
+    public List<Reservacion> listar() {
+        return reservacionRepository.findAll();
+    }
+
+    // Consultar reservaciones de un cliente
+    public List<Reservacion> listarPorCliente(Long clienteId) {
+        return reservacionRepository.findByClienteId(clienteId);
+    }
+
+    // Registrar una reservación aplicando R1-R5
+    @Transactional
+    public Reservacion reservar(Long clienteId, Long claseId) {
+
+        Usuario cliente = clienteRepository.findById(clienteId)
+                .orElseThrow(() -> new ReglaReservaException("No se encontró el cliente."));
+
+        ClaseGimnasio clase = claseRepository.findById(claseId)
+                .orElseThrow(() -> new ReglaReservaException("No se encontró la clase."));
+
+        if (!cliente.isActivo()
+                || !"CLIENTE".equalsIgnoreCase(cliente.getRol())) {
+            throw new ReglaReservaException(
+                    "Solo los clientes activos pueden matricularse en clases.");
         }
 
-        // Listar todas las reservaciones
-        public List<Reservacion> listar() {
-                return reservacionRepository.findAll();
+        // R3: la clase no debe estar cancelada ni haber finalizado.
+        if (clase.isCancelada()) {
+            throw new ReglaReservaException(
+                    "No puedes matricularte en una clase que fue cancelada.");
         }
 
-        // Consultar reservaciones de un cliente
-        public List<Reservacion> listarPorCliente(Long clienteId) {
-                return reservacionRepository.findByClienteId(clienteId);
+        if (estaFinalizada(clase)) {
+            throw new ReglaReservaException(
+                    "No puedes matricularte en una clase que ya finalizó.");
         }
 
-        // Registrar una reservación
-        @Transactional
-        public Reservacion reservar(Long clienteId, Long claseId) {
-
-                Usuario cliente = clienteRepository.findById(clienteId)
-                                .orElseThrow(() -> new RuntimeException("No se encontró el cliente"));
-
-                ClaseGimnasio clase = claseRepository.findById(claseId)
-                                .orElseThrow(() -> new RuntimeException("No se encontró la clase"));
-
-                if (!cliente.isActivo()
-                                || !"CLIENTE".equalsIgnoreCase(cliente.getRol())) {
-                        throw new RuntimeException(
-                                        "Solo los usuarios activos pueden reservar clases");
-                }
-
-                String nombreClase = clase.getNombre().trim().toLowerCase();
-
-                boolean yaReservo = reservacionRepository
-                                .existsByClienteIdAndNombreClaseAndEstado(
-                                                clienteId, nombreClase, "CONFIRMADA");
-
-                if (yaReservo) {
-                        throw new RuntimeException(
-                                        "Ya tiene una reservación para esta clase, aunque sea con otro entrenador");
-                }
-
-                long ocupados = reservacionRepository
-                                .countByClaseIdAndEstado(claseId, "CONFIRMADA");
-
-                if (ocupados >= clase.getCupoMaximo()) {
-                        throw new RuntimeException(
-                                        "La clase ya alcanzó su cupo máximo");
-                }
-
-                Reservacion reservacion = new Reservacion();
-                reservacion.setCliente(cliente);
-                reservacion.setClase(clase);
-                reservacion.setEstado("CONFIRMADA");
-
-                return reservacionRepository.save(reservacion);
+        // R1: el cliente debe estar al día con sus pagos.
+        if (!pagoService.estaAlDia(clienteId)) {
+            throw new ReglaReservaException(
+                    "No puedes matricularte porque tu membresía está vencida o no tiene pagos registrados. "
+                            + "Regulariza tu pago para poder reservar.");
         }
 
-        // Cancelar una reservación
-        @Transactional
-        public void cancelar(Long id) {
+        // R5: no puede existir otra reserva activa en la misma clase.
+        boolean yaReservo = reservacionRepository
+                .existsByClienteIdAndClaseIdAndEstado(
+                        clienteId,
+                        claseId,
+                        EstadoReserva.ACTIVA);
 
-                Reservacion reservacion = reservacionRepository.findById(id)
-                                .orElseThrow(() -> new RuntimeException("No se encontró la reservación"));
-
-                reservacion.setEstado("CANCELADA");
-
-                reservacionRepository.save(reservacion);
+        if (yaReservo) {
+            throw new ReglaReservaException(
+                    "Ya tienes una reserva activa en esta clase.");
         }
 
-        // Contar espacios ocupados
-        public long contarOcupados(Long claseId) {
-                return reservacionRepository
-                                .countByClaseIdAndEstado(claseId, "CONFIRMADA");
+        // R2: la clase debe tener cupo disponible.
+        long ocupados = contarOcupados(claseId);
+        Integer cupoMaximo = clase.getCupoMaximo();
+
+        if (cupoMaximo == null || ocupados >= cupoMaximo) {
+            throw new ReglaReservaException(
+                    "No hay cupo disponible para esta clase.");
         }
 
-        // Calcular espacios disponibles
-        public long contarDisponibles(ClaseGimnasio clase) {
-                long ocupados = contarOcupados(clase.getId());
+        // R4: el cliente no puede tener otra reserva activa con horario traslapado.
+        long traslapadas = reservacionRepository.contarTraslapadas(
+                clienteId,
+                clase.getFecha(),
+                clase.getHoraInicio(),
+                horaFinalizacion(clase));
 
-                return Math.max(0, clase.getCupoMaximo() - ocupados);
+        if (traslapadas > 0) {
+            throw new ReglaReservaException(
+                    "Ya tienes otra reserva activa que se traslapa con el horario de esta clase.");
         }
 
-        @Transactional
-        public void cancelar(Long id, String emailUsuario, boolean esAdministrador) {
+        Reservacion reservacion = new Reservacion();
+        reservacion.setCliente(cliente);
+        reservacion.setClase(clase);
+        reservacion.setEstado(EstadoReserva.ACTIVA);
 
-                Reservacion reservacion = reservacionRepository.findById(id)
-                                .orElseThrow(() -> new RuntimeException(
-                                                "No se encontró la reservación"));
+        return reservacionRepository.save(reservacion);
+    }
 
-                // Verificar que el cliente sea dueño de la reservación
-                if (!esAdministrador &&
-                                !reservacion.getCliente().getEmail()
-                                                .equalsIgnoreCase(emailUsuario)) {
+    // Contar espacios ocupados a partir de las reservas activas
+    public long contarOcupados(Long claseId) {
+        return reservacionRepository.contarActivasPorClase(claseId);
+    }
 
-                        throw new RuntimeException(
-                                        "No puede cancelar una reservación de otro cliente");
-                }
-
-                if ("CANCELADA".equals(reservacion.getEstado())) {
-                        throw new RuntimeException(
-                                        "Esta reservación ya fue cancelada");
-                }
-
-                reservacion.setEstado("CANCELADA");
-
-                reservacionRepository.save(reservacion);
+    // Calcular espacios disponibles a partir de las reservas activas
+    public long contarDisponibles(ClaseGimnasio clase) {
+        Integer cupoMaximo = clase.getCupoMaximo();
+        if (cupoMaximo == null || clase.getId() == null) {
+            return 0;
         }
 
+        long ocupados = contarOcupados(clase.getId());
+        return Math.max(0, cupoMaximo - ocupados);
+    }
+
+    // Verificar si una clase ya finalizó según su fecha y hora de finalización
+    public boolean estaFinalizada(ClaseGimnasio clase) {
+        if (clase.getFecha() == null || clase.getHoraInicio() == null) {
+            return true;
+        }
+
+        LocalDateTime fin = LocalDateTime.of(clase.getFecha(), horaFinalizacion(clase));
+        return !LocalDateTime.now().isBefore(fin);
+    }
+
+    // Indica si la clase se puede mostrar en la oferta de matrícula.
+    // Incluye clases llenas: el intento de matrícula será rechazado por R2 con
+    // un mensaje específico, lo que permite demostrar el caso C3.
+    public boolean esVisibleEnOferta(ClaseGimnasio clase) {
+        return !clase.isCancelada() && !estaFinalizada(clase);
+    }
+
+    // Indica si la clase tiene cupo disponible para matrícula
+    public boolean esReservable(ClaseGimnasio clase) {
+        return esVisibleEnOferta(clase) && contarDisponibles(clase) > 0;
+    }
+
+    private LocalTime horaFinalizacion(ClaseGimnasio clase) {
+        if (clase.getHoraFinalizacion() != null) {
+            return clase.getHoraFinalizacion();
+        }
+        return clase.getHoraInicio().plusHours(1);
+    }
 }

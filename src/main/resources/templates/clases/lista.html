@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,11 +18,15 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold">Gestión de Clases</h2>
-            <p class="text-muted">Administración de las clases del gimnasio</p>
+            <h2 class="fw-bold"
+                th:text="${esEntrenador} ? 'Mis Clases' : 'Gestión de Clases'">Gestión de Clases</h2>
+            <p class="text-muted"
+               th:text="${esEntrenador} ? 'Consulta y cancelación de tus clases asignadas' : 'Administración de las clases del gimnasio'">
+                Administración de las clases del gimnasio
+            </p>
         </div>
 
-        <a th:href="@{/clases/nuevo}" class="btn btn-primary">
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/clases/nuevo}" class="btn btn-primary">
             + Nueva clase
         </a>
     </div>
@@ -70,6 +75,7 @@
                             <th>Hora de inicio</th>
                             <th>Finalización</th>
                             <th>Cupo máximo</th>
+                            <th>Estado</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -87,6 +93,15 @@
                             <td th:text="${clase.cupoMaximo}"></td>
 
                             <td>
+                                <span th:if="${clase.cancelada}" class="badge bg-danger">
+                                    CANCELADA
+                                </span>
+                                <span th:unless="${clase.cancelada}" class="badge bg-success">
+                                    PROGRAMADA
+                                </span>
+                            </td>
+
+                            <td>
                                 <div class="d-flex gap-1 flex-wrap">
 
                                     <a th:href="@{/clases/{id}(id=${clase.id})}"
@@ -94,14 +109,16 @@
                                         Ver
                                     </a>
 
-                                    <a th:href="@{/clases/{id}/editar(id=${clase.id})}"
+                                    <a sec:authorize="hasRole('ADMIN')"
+                                       th:href="@{/clases/{id}/editar(id=${clase.id})}"
                                        class="btn btn-sm btn-warning">
                                         Editar
                                     </a>
 
-                                    <form th:action="@{/clases/{id}/cancelar(id=${clase.id})}"
+                                    <form th:unless="${clase.cancelada}"
+                                          th:action="@{/clases/{id}/cancelar(id=${clase.id})}"
                                           method="post"
-                                          onsubmit="return confirm('¿Desea cancelar esta clase? Las reservas activas pasarán a CANCELADA_POR_CLASE sin borrar el historial.')">
+                                          onsubmit="return confirm('¿Desea cancelar esta clase? Las reservas activas pasarán a CANCELADA sin borrar el historial.')">
 
                                         <button type="submit"
                                                 class="btn btn-sm btn-secondary">
@@ -110,7 +127,8 @@
 
                                     </form>
 
-                                    <form th:action="@{/clases/{id}/eliminar(id=${clase.id})}"
+                                    <form sec:authorize="hasRole('ADMIN')"
+                                          th:action="@{/clases/{id}/eliminar(id=${clase.id})}"
                                           method="post"
                                           onsubmit="return confirm('¿Desea eliminar esta clase?')">
 
@@ -127,7 +145,7 @@
                         </tr>
 
                         <tr th:if="${#lists.isEmpty(clases)}">
-                            <td colspan="9" class="text-center text-muted py-4">
+                            <td colspan="10" class="text-center text-muted py-4">
                                 No hay clases registradas.
                             </td>
                         </tr>

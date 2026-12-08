@@ -1,27 +1,28 @@
-# Gimnasio - Sistema de Gestión v1.0
+# Gimnasio - Sistema de Gestión v2.0
 
-Sistema web de gestión para gimnasios desarrollado con **Java Spring Boot**, **Spring Security**, **Thymeleaf** y **JPA/H2**. Permite administrar usuarios, clases, reservaciones y procesos de recuperación de contraseña con autenticación y autorización basada en roles.
+Sistema web de gestión para gimnasios desarrollado con **Java Spring Boot**, **Spring Security**, **Thymeleaf** y **JPA/H2**. Permite administrar usuarios, clases, pagos/membresías y reservaciones con autenticación y autorización basada en roles.
 
 ---
 
 ## 📋 Introducción
 
-Este proyecto es una aplicación web para la gestión integral de un gimnasio. Incluye módulos de usuarios, clases, reservaciones, autenticación de usuarios y recuperación de contraseña. Está construido con tecnologías Java modernas y sigue una arquitectura basada en capas (Controlador, Servicio, Repositorio, Modelo).
+Este proyecto es una aplicación web para la gestión integral de un gimnasio. La **Entrega #2 (Avance II)** incorpora la gestión de pagos y morosidad, la matrícula de clases con las reglas de negocio **R1–R9**, el monitoreo de reservas y la consulta de clientes morosos. Sigue una arquitectura basada en capas (Controlador, Servicio, Repositorio, Modelo) y valida las reglas **en la capa service**, devolviendo mensajes claros al usuario.
 
-**Versión actual:** 1.0
+**Versión actual:** 2.0
 
 ---
 
 ## 🛠️ Tecnologías utilizadas
 
 - **Java 27**
-- **Spring Boot 4.1.2**
+- **Spring Boot 4.1.3**
 - **Spring Security** (autenticación y autorización por roles)
 - **Spring Data JPA** (persistencia con base de datos H2)
 - **Thymeleaf** (motor de plantillas HTML)
 - **Bootstrap 5.3.3** (estilos y componentes visuales)
 - **Maven** (gestión de dependencias y construcción)
 - **H2 Database** (base de datos embebida en desarrollo)
+- **JUnit 5** (pruebas unitarias y de integración)
 
 ---
 
@@ -29,22 +30,27 @@ Este proyecto es una aplicación web para la gestión integral de un gimnasio. I
 
 ```
 src/main/java/com/proyecto/gimnasio/
-├── config/             # Configuración de inicialización de datos
+├── config/             # Inicialización de datos de prueba y migraciones
 ├── controller/         # Controladores MVC (peticiones HTTP)
-├── model/              # Entidades JPA (Cliente, ClaseGimnasio, Reservacion)
+├── exception/          # Excepciones de reglas de negocio
+├── model/              # Entidades JPA (Usuario, Pago, ClaseGimnasio, Reservacion)
 ├── repository/         # Interfaces de acceso a datos (JpaRepository)
 ├── security/           # Configuración de seguridad y detalles de usuario
 └── service/            # Lógica de negocio y reglas de validación
 ```
 
-```text
+```
 src/main/resources/templates/
-├── clases/             # Vistas de gestión de clases
-├── usuarios/           # Vistas de usuarios (lista, detalle, formulario, perfil)
-├── login.html          # Página de inicio de sesión
-├── recuperar-password.html   # Solicitud de recuperación de contraseña
-├── reset-password.html       # Restablecimiento de contraseña
-└── reservaciones/      # Vistas de reservaciones
+├── clases/             # Gestión de clases
+├── monitoreo/          # Monitoreo de reservas
+├── pagos/              # Registro, estado, historial y morosos
+├── reservas/           # Reservas activas e historial del cliente
+├── reservaciones/      # Oferta de clases y matrícula
+├── usuarios/           # Usuarios, detalle, formulario y perfil
+├── componentes/        # Menú de navegación
+├── login.html
+├── recuperar-password.html
+└── reset-password.html
 ```
 
 ---
@@ -53,51 +59,78 @@ src/main/resources/templates/
 
 ### 1. Gestión de usuarios
 
-- Listado, creación, edición y eliminación de usuarios (solo ADMIN).
-- Consulta de detalle de cliente.
-- Perfil propio autenticado (`/perfil`) donde el cliente puede editar sus datos personales (nombre, cédula, teléfono, correo y contraseña).
-- Validaciones de negocio: cédula y correo únicos, rol restringido.
+- Listado, creación, edición y eliminación de usuarios (ADMIN).
+- Perfil propio autenticado (`/perfil`) para editar datos personales y contraseña.
+- Validaciones: cédula y correo únicos, rol restringido.
 
-### 2. Autenticación y Seguridad
+### 2. Autenticación y seguridad
 
 - Login con correo y contraseña (`/login`).
-- Roles soportados: `ADMIN` y `CLIENTE`.
-- Protección de rutas mediante Spring Security.
-- CSRF habilitado (excepto consola H2).
-- Cierre de sesión (`/logout`).
+- Roles: `ADMIN`, `ENTRENADOR` y `CLIENTE`.
+- Protección de rutas con Spring Security y CSRF habilitado (excepto consola H2).
+- Un cliente solo puede ver y cancelar **sus propias** reservaciones.
 
-### 3. Recuperación de Contraseña
+### 3. Gestión de pagos y morosidad
 
-- Flujo público (`/recuperar-password`): el usuario ingresa su correo.
-- Validación de existencia del correo en la base de datos.
-- Si existe, se redirige al formulario de reestablecimiento (`/reset-password`).
-- El cliente ingresa nueva contraseña y confirmación, se valida coincidencia y se guarda encriptada con **BCrypt**.
-- Al finalizar, redirección al login con mensaje de éxito.
+- Registro de pagos por ADMIN (`/pagos/nuevo`).
+- El estado de morosidad se **calcula** a partir de la fecha de vencimiento del último pago; no se marca manualmente.
+- Un cliente sin pagos registrados o con el último pago vencido es **moroso**.
+- El cliente consulta su estado (`/pagos/estado`) e historial de pagos (`/pagos/historial`).
+- El ADMIN/ENTRENADOR consulta el listado de clientes morosos (`/pagos/morosos`).
+- Un cliente moroso **puede iniciar sesión y consultar clases**, pero **no puede matricularse**.
 
-### 4. Gestión de Clases y Reservaciones
+### 4. Gestión de reservas (matrícula)
 
-- CRUD de clases de gimnasio.
-- Creación y consulta de reservaciones.
-- Cancelación de reservaciones (ADMIN y CLIENTE).
-- Mis reservaciones (solo CLIENTE autenticado).
+- Oferta de clases con cupos **disponibles y ocupados** calculados a partir de las reservas activas.
+- Matrícula validada en la capa service con mensajes específicos por regla.
+- Cancelación de reservas por el cliente y por el administrador.
+- Vista de reservas activas e historial (incluye canceladas y clases ya realizadas).
+
+### 5. Panel de administración
+
+- Monitoreo de reservas filtrable por clase y por estado (`/monitoreo/reservas`).
+- Consulta de clientes morosos.
+- Cancelación administrativa de reservas.
 
 ---
 
-## 🔐 Seguridad y Control de Acceso
+## 📌 Reglas de negocio de la matrícula (R1–R9)
 
-| Ruta                                                       | Rol requerido               | Descripción                    |
-| ---------------------------------------------------------- | --------------------------- | ------------------------------ |
-| `/login`                                                   | Público                     | Inicio de sesión               |
-| `/recuperar-password`, `/reset-password`                   | Público                     | Recuperación de contraseña     |
-| `/perfil`, `/usuarios/perfil`                              | CLIENTE, ADMIN              | Perfil del usuario autenticado |
-| `/usuarios`                                                | Autenticado                 | Listado de usuarios            |
-| `/usuarios/{id}`                                           | Autenticado (dueño o ADMIN) | Detalle de cliente             |
-| `/usuarios/nuevo`, `/usuarios/*/editar`, etc.              | ADMIN                       | Gestión de usuarios            |
-| `/reservaciones/nueva`, `/reservaciones/mis-reservaciones` | CLIENTE                     | Reservaciones del cliente      |
-| `/reservaciones`, `/reservaciones/*/cancelar`              | ADMIN, CLIENTE              | Gestión de reservaciones       |
+Todas se validan en la capa **service** y, al incumplirse, el usuario recibe un mensaje específico.
 
-- Cada cliente solo puede consultar y modificar **su propio perfil**. Cualquier intento de manipular el ID de otro cliente mediante parámetros HTTP es rechazado.
-- El administrador tiene acceso total a la gestión de usuarios y reservaciones.
+| Regla | Descripción | Dónde se valida |
+| ----- | ----------- | --------------- |
+| **R1** | Un cliente moroso no puede matricularse (sí puede iniciar sesión y ver clases). | `ReservacionService.reservar()` |
+| **R2** | Solo se reserva si las reservas activas son menores que el cupo máximo. | `ReservacionService.reservar()` |
+| **R3** | No se reserva en clases finalizadas ni canceladas. | `ReservacionService.reservar()` |
+| **R4** | No se permite otra reserva activa con horario traslapado. | `ReservacionService.reservar()` |
+| **R5** | No se permite otra reserva activa en la misma clase. | `ReservacionService.reservar()` |
+| **R6** | Una reserva es `ACTIVA` o `CANCELADA`; cancelar cambia el estado, no borra el registro. | `EstadoReserva` + services |
+| **R7** | El cliente cancela sus reservas y libera cupo. Solo hasta **15 minutos después** del inicio de la clase. | `CancelacionReservaService.cancelarComoCliente()` |
+| **R8** | El administrador cancela cualquier reserva sin el límite de 15 minutos. | `CancelacionReservaService.cancelarComoAdmin()` |
+| **R9** | Al cancelar una clase, sus reservas activas pasan automáticamente a `CANCELADA`. | `ClaseGimnasioService.cancelarClase()` |
+
+> **Nota técnica:** una reserva cancelada conserva su registro para el historial; el cupo se libera automáticamente porque los cupos se calculan contando únicamente reservas `ACTIVA`.
+
+---
+
+## 🔐 Seguridad y control de acceso
+
+| Ruta | Rol requerido | Descripción |
+| ---- | ------------- | ----------- |
+| `/login`, `/recuperar-password`, `/reset-password` | Público | Acceso y recuperación de contraseña |
+| `/perfil`, `/usuarios/perfil` | CLIENTE, ADMIN, ENTRENADOR | Perfil propio |
+| `/usuarios`, `/usuarios/{id}` | Autenticado | Consulta de usuarios |
+| `/usuarios/nuevo`, `/usuarios/*/editar`, etc. | ADMIN | Gestión de usuarios |
+| `/pagos/nuevo`, `/pagos/guardar` | ADMIN | Registro de pagos |
+| `/pagos/morosos` | ADMIN, ENTRENADOR | Clientes morosos |
+| `/pagos/estado`, `/pagos/historial` | CLIENTE | Estado e historial de pagos |
+| `/reservaciones/nueva`, `/reservaciones/guardar`, `/reservaciones/mis-reservaciones` | CLIENTE | Matrícula y reservas propias |
+| `/reservaciones`, `/reservaciones/*/cancelar` | ADMIN, CLIENTE | Gestión de reservaciones |
+| `/reservas/activas`, `/reservas/historial`, `/reservas/*/cancelar-cliente` | CLIENTE, ADMIN, ENTRENADOR | Reservas propias del cliente |
+| `/admin/reservas/**` | ADMIN | Cancelación administrativa |
+| `/monitoreo/reservas` | ADMIN, ENTRENADOR | Monitoreo de reservas |
+| `/clases`, `/clases/**` | ADMIN, ENTRENADOR | Gestión de clases |
 
 ---
 
@@ -117,46 +150,81 @@ src/main/resources/templates/
    ```
 3. Acceder en el navegador: `http://localhost:8080`
 
-### Credenciales de prueba (cargadas automáticamente)
+### Base de datos y datos de prueba
 
-- **Administrador:** `admin@gimnasio.com` / `admin123` (rol ADMIN)
-- **Cliente:** `maria@gimnasio.com` / `maria123` (rol CLIENTE)
+- La aplicación usa una base H2 embebida en `./data/gimnasio` con `ddl-auto=update`.
+- Al iniciar, la aplicación **asegura** los usuarios, pagos y clases de demostración que falten (sembrado idempotente): no duplica registros existentes y no borra datos.
+- Las clases de demostración se identifican por nombre y se les refresca la programación en cada arranque, para que los casos C1–C8 sigan siendo ejecutables.
+- Si desea empezar totalmente desde cero, detenga la aplicación, **respalde/elimine** el directorio `data/` y vuelva a iniciarla.
 
 ---
 
-## 🧪 Pruebas
+## 🔑 Credenciales de prueba
 
-El proyecto incluye pruebas unitarias y de integración ubicadas en `src/test/java`. Se ejecutan con:
+| Rol | Correo | Contraseña | Estado |
+| --- | ------ | ---------- | ------ |
+| ADMIN | `admin@gimnasio.com` | `admin123` | — |
+| ENTRENADOR | `carlos@gimnasio.com` | `carlos123` | — |
+| CLIENTE (al día) | `maria@gimnasio.com` | `maria123` | Membresía vigente |
+| CLIENTE (al día) | `pedro@gimnasio.com` | `pedro123` | Membresía vigente |
+| CLIENTE (moroso) | `juan@gimnasio.com` | `juan123` | Último pago vencido |
+| CLIENTE (moroso) | `ana@gimnasio.com` | `ana123` | Sin pagos registrados |
+
+---
+
+## 🧪 Guía de demostración de casos C1–C8
+
+Los datos se siembran relativos a la fecha de inicio de la aplicación. Clases preparadas:
+
+| Clase | Programación | Uso en la demo |
+| ----- | ------------ | -------------- |
+| Yoga Suave | mañana 09:00, cupo 10 | Matrícula normal (C1/C2) |
+| Spinning | dentro de 2 días 10:00, **cupo 1** (ocupado por Maria) | C3 clase llena |
+| Body Pump | ayer 08:00 | C4 clase finalizada |
+| CrossFit A | dentro de 3 días 18:00 (reserva de Maria) | C5 primer horario |
+| CrossFit B | dentro de 3 días 18:30 | C5 horario traslapado |
+| Pilates | mañana 11:00 (reserva de Maria) | C6 cancelar antes del límite |
+| Funcional | comenzó hace 20 minutos (reserva de Maria) | C7 cancelar después del límite |
+| Meditación | dentro de 4 días 16:00 (reserva de Maria) | C8 cancelación por admin |
+
+| Caso | Acción a ejecutar | Resultado esperado |
+| ---- | ----------------- | ------------------ |
+| **C1** | Iniciar sesión como `juan@gimnasio.com` e intentar matricularse en *Yoga Suave*. | Rechazo con mensaje de morosidad. |
+| **C2** | Como `admin@gimnasio.com`, registrar un pago a Juan con vencimiento futuro. Volver a intentar la matrícula en *Yoga Suave* como Juan. | Juan pasa a "al día" y la matrícula se registra. |
+| **C3** | Iniciar sesión como `pedro@gimnasio.com` e intentar matricularse en *Spinning*. | Rechazo por falta de cupo. |
+| **C4** | Como `maria@gimnasio.com`, intentar matricularse en *Body Pump*. | Rechazo porque la clase ya finalizó. |
+| **C5** | Como Maria, intentar matricularse en *CrossFit B* (ya tiene *CrossFit A*). | Rechazo por horario traslapado. |
+| **C6** | Como Maria, cancelar su reserva en *Pilates*. | La reserva pasa a `CANCELADA` y el cupo disponible aumenta en 1. |
+| **C7** | Como Maria, intentar cancelar su reserva en *Funcional*. | Rechazo: pasaron más de 15 minutos desde el inicio. |
+| **C8** | Como admin, ir a *Monitoreo de Reservas* y cancelar la reserva de Maria en *Meditación*. | La reserva queda `CANCELADA` y se ve en el historial de Maria. |
+
+---
+
+## 🧪 Pruebas automatizadas
+
+El proyecto incluye pruebas unitarias y de integración en `src/test/java`. Se ejecutan con:
 
 ```bash
 ./mvnw test
 ```
 
-Entre las pruebas destacadas:
+Cobertura destacada:
 
-- Restricción de ownership en el perfil del cliente (no puede editar perfiles ajenos).
-- Acceso del administrador a cualquier perfil.
+- **R1–R5:** matrícula de moroso, cupo, clase finalizada/cancelada, traslape y duplicado (`ReservacionServiceIntegrationTest`).
+- **R7–R9:** cancelación antes/dentro/después del límite, cancelación por otro cliente, cancelación administrativa y cancelación por clase (`CancelacionReservaIntegrationTest`).
+- **Seguridad del perfil:** un cliente no puede editar perfiles ajenos y el admin sí puede (`PerfilControllerSecurityTest`).
+- **Datos de demostración:** verificación del sembrado de usuarios, clases y reservas (`DataInitializerSeedTest`).
+
+Las pruebas usan una base H2 en memoria y no modifican `./data/`.
 
 ---
 
 ## 📦 Versiones
 
-| Versión | Fecha          | Descripción                                        |
-| ------- | -------------- | -------------------------------------------------- |
-| 1.0     | Noviembre 2026 | Versión inicial del sistema de gestión de gimnasio |
-
----
-
-## 🔜 Coming soon
-
-Esta es la versión **1.0** del sistema de gestión de gimnasio. En futuras actualizaciones se planea incluir:
-
-- Módulo de pagos y membresías.
-- Historial de asistencia de usuarios.
-- Notificaciones por correo electrónico.
-- Exportación de reportes a PDF/Excel.
-- Interfaz responsive mejorada para dispositivos móviles.
-- API REST para integración con aplicaciones móviles.
+| Versión | Fecha | Descripción |
+| ------- | ----- | ----------- |
+| 1.0 | Noviembre 2026 | Versión inicial: usuarios, clases, reservaciones y recuperación de contraseña. |
+| 2.0 | Diciembre 2026 | Entrega #2: pagos/morosidad, reglas R1–R9, monitoreo de reservas y datos de prueba C1–C8. |
 
 ---
 

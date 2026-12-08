@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8">
@@ -31,6 +32,8 @@
                         <h4 class="fw-bold" th:text="${clase.nombre}"></h4>
                         <span class="badge bg-info text-dark"
                               th:text="${clase.tipo}"></span>
+                        <span th:if="${clase.cancelada}" class="badge bg-danger">CANCELADA</span>
+                        <span th:unless="${clase.cancelada}" class="badge bg-success">PROGRAMADA</span>
                     </div>
 
                     <hr>
@@ -84,7 +87,8 @@
                             Volver
                         </a>
 
-                        <a th:href="@{/clases/{id}/editar(id=${clase.id})}"
+                        <a sec:authorize="hasRole('ADMIN')"
+                           th:href="@{/clases/{id}/editar(id=${clase.id})}"
                            class="btn btn-warning">
                             Editar clase
                         </a>

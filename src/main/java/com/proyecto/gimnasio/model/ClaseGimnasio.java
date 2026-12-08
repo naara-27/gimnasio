@@ -3,6 +3,8 @@ package com.proyecto.gimnasio.model;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -14,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -60,6 +63,12 @@ public class ClaseGimnasio {
     @Min(value = 1, message = "El cupo debe ser al menos de una persona")
     @Column(name = "cupo_maximo", nullable = false)
     private Integer cupoMaximo;
+
+    @Column(name = "cancelada")
+    private Boolean cancelada = Boolean.FALSE;
+
+    @OneToMany(mappedBy = "clase")
+    private List<Reservacion> reservaciones = new ArrayList<>();
 
     public ClaseGimnasio() {
     }
@@ -128,5 +137,17 @@ public class ClaseGimnasio {
 
     public void setCupoMaximo(Integer cupoMaximo) {
         this.cupoMaximo = cupoMaximo;
+    }
+
+    public boolean isCancelada() {
+        return Boolean.TRUE.equals(cancelada);
+    }
+
+    public void setCancelada(boolean cancelada) {
+        this.cancelada = cancelada;
+    }
+
+    public List<Reservacion> getReservaciones() {
+        return reservaciones;
     }
 }

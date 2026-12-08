@@ -44,13 +44,8 @@
                     <label for="estado" class="form-label fw-semibold">Estado</label>
                     <select id="estado" name="estado" class="form-select">
                         <option value="">Todos los estados</option>
-                        <option value="CONFIRMADA" th:selected="${estadoSeleccionado == 'CONFIRMADA'}">CONFIRMADA</option>
                         <option value="ACTIVA" th:selected="${estadoSeleccionado == 'ACTIVA'}">ACTIVA</option>
                         <option value="CANCELADA" th:selected="${estadoSeleccionado == 'CANCELADA'}">CANCELADA</option>
-                        <option value="CANCELADA_CLIENTE" th:selected="${estadoSeleccionado == 'CANCELADA_CLIENTE'}">CANCELADA_CLIENTE</option>
-                        <option value="CANCELADA_ADMIN" th:selected="${estadoSeleccionado == 'CANCELADA_ADMIN'}">CANCELADA_ADMIN</option>
-                        <option value="CANCELADA_POR_CLASE" th:selected="${estadoSeleccionado == 'CANCELADA_POR_CLASE'}">CANCELADA_POR_CLASE</option>
-                        <option value="COMPLETADA" th:selected="${estadoSeleccionado == 'COMPLETADA'}">COMPLETADA</option>
                     </select>
                 </div>
 
@@ -87,13 +82,13 @@
                             <td th:text="${r.clase.horaInicio}">10:00</td>
                             <td>
                                 <span class="badge"
-                                      th:classappend="${r.estado == 'CONFIRMADA' or r.estado == 'ACTIVA'} ? 'bg-success' : (${r.estado == 'COMPLETADA'} ? 'bg-primary' : 'bg-secondary')"
+                                      th:classappend="${r.estado.name() == 'ACTIVA'} ? 'bg-success' : 'bg-secondary'"
                                       th:text="${r.estado}">
-                                    CONFIRMADA
+                                    ACTIVA
                                 </span>
                             </td>
                             <td sec:authorize="hasRole('ADMIN')">
-                                <form th:if="${r.estado == 'CONFIRMADA' or r.estado == 'ACTIVA'}"
+                                <form th:if="${r.estado.name() == 'ACTIVA'}"
                                       th:action="@{/admin/reservas/{id}/cancelar(id=${r.id})}"
                                       method="post"
                                       onsubmit="return confirm('¿Cancelar esta reservación como administrador?')">

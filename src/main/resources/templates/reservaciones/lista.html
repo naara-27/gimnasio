@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8">
@@ -19,7 +20,8 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>Gestión de Reservaciones</h2>
 
-        <a th:href="@{/reservaciones/nueva}" class="btn btn-secondary">
+        <a sec:authorize="hasRole('CLIENTE')"
+           th:href="@{/reservaciones/nueva}" class="btn btn-secondary">
             Nueva Reservación
         </a>
     </div>
@@ -69,7 +71,7 @@
 
                             <td>
                                 <span class="badge"
-                                      th:classappend="${r.estado == 'CONFIRMADA'} ? 'text-bg-success' : 'text-bg-secondary'"
+                                      th:classappend="${r.estado.name() == 'ACTIVA'} ? 'text-bg-success' : 'text-bg-secondary'"
                                       th:text="${r.estado}">
                                 </span>
                             </td>
@@ -77,7 +79,7 @@
                             <td th:text="${#temporals.format(r.fechaReservacion, 'dd/MM/yyyy HH:mm')}"></td>
 
                             <td>
-                                <form th:if="${r.estado == 'CONFIRMADA'}"
+                                <form th:if="${r.estado.name() == 'ACTIVA'}"
                                     th:action="@{/reservaciones/{id}/cancelar(id=${r.id})}"
                                      method="post"
                                     onsubmit="return confirm('¿Desea cancelar esta reservación?');">
@@ -92,7 +94,7 @@
 
                                 </form>
 
-                                <span th:if="${r.estado == 'CANCELADA'}"
+                                <span th:if="${r.estado.name() == 'CANCELADA'}"
                                       class="text-muted">
                                     Cancelada
                                 </span>

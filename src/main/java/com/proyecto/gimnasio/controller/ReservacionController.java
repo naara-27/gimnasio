@@ -1,6 +1,10 @@
 
 package com.proyecto.gimnasio.controller;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -10,24 +14,34 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.proyecto.gimnasio.exception.ReglaCancelacionException;
+import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
+import com.proyecto.gimnasio.service.CancelacionReservaService;
+import com.proyecto.gimnasio.service.PagoService;
 import com.proyecto.gimnasio.service.ReservacionService;
 
 @Controller
 public class ReservacionController {
 
     private final ReservacionService service;
+    private final CancelacionReservaService cancelacionReservaService;
+    private final PagoService pagoService;
     private final UsuarioRepository clienteRepository;
     private final ClaseGimnasioRepository claseRepository;
 
     public ReservacionController(
             ReservacionService service,
+            CancelacionReservaService cancelacionReservaService,
+            PagoService pagoService,
             UsuarioRepository clienteRepository,
             ClaseGimnasioRepository claseRepository) {
 
         this.service = service;
+        this.cancelacionReservaService = cancelacionReservaService;
+        this.pagoService = pagoService;
         this.clienteRepository = clienteRepository;
         this.claseRepository = claseRepository;
     }
@@ -55,17 +69,34 @@ public class ReservacionController {
     }
 
     // Muestra las clases disponibles para reservar
-
     @GetMapping("/reservaciones/nueva")
-    public String nueva(Model model) {
+    public String nueva(Authentication authentication, Model model) {
 
-        var clases = claseRepository.findAll();
+        Usuario cliente = clienteRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("No se encontró el cliente"));
 
-        var clasesDisponibles = clases.stream()
-                .filter(clase -> service.contarDisponibles(clase) > 0)
+        var todasLasClases = claseRepository.findAll();
+
+        var clasesDisponibles = todasLasClases.stream()
+                .filter(service::esVisibleEnOferta)
                 .toList();
 
+        // Clases finalizadas o canceladas: se muestran aparte para poder
+        // demostrar C4 (intento de matrícula en clase finalizada) desde la UI.
+        List<ClaseGimnasio> clasesNoDisponibles = todasLasClases.stream()
+                .filter(clase -> !service.esVisibleEnOferta(clase))
+                .toList();
+
+        Map<Long, String> motivosNoDisponibles = new HashMap<>();
+        for (var clase : clasesNoDisponibles) {
+            motivosNoDisponibles.put(
+                    clase.getId(),
+                    clase.isCancelada() ? "Cancelada" : "Ya finalizó");
+        }
+
         model.addAttribute("clases", clasesDisponibles);
+        model.addAttribute("clasesNoDisponibles", clasesNoDisponibles);
+        model.addAttribute("motivosNoDisponibles", motivosNoDisponibles);
 
         model.addAttribute(
                 "cuposDisponibles",
@@ -73,6 +104,15 @@ public class ReservacionController {
                         java.util.stream.Collectors.toMap(
                                 clase -> clase.getId(),
                                 clase -> service.contarDisponibles(clase))));
+
+        model.addAttribute(
+                "cuposOcupados",
+                clasesDisponibles.stream().collect(
+                        java.util.stream.Collectors.toMap(
+                                clase -> clase.getId(),
+                                clase -> service.contarOcupados(clase.getId()))));
+
+        model.addAttribute("estadoPago", pagoService.estadoPago(cliente.getId()));
 
         return "reservaciones/nueva";
     }
@@ -113,10 +153,17 @@ public class ReservacionController {
                 .anyMatch(autoridad -> autoridad.getAuthority().equals("ROLE_ADMIN"));
 
         try {
-            service.cancelar(
-                    id,
-                    authentication.getName(),
-                    esAdministrador);
+            if (esAdministrador) {
+                // R8: el administrador puede cancelar cualquier reserva sin límite de tiempo.
+                cancelacionReservaService.cancelarComoAdmin(id);
+            } else {
+                // R7: el cliente solo cancela sus propias reservas hasta 15 minutos después del inicio.
+                Usuario cliente = clienteRepository.findByEmail(authentication.getName())
+                        .orElseThrow(() -> new ReglaCancelacionException(
+                                "No se encontró el usuario autenticado."));
+
+                cancelacionReservaService.cancelarComoCliente(id, cliente.getId());
+            }
 
             flash.addFlashAttribute(
                     "ok",

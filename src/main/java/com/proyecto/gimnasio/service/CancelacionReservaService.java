@@ -1,6 +1,5 @@
 package com.proyecto.gimnasio.service;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -9,33 +8,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.proyecto.gimnasio.exception.ReglaCancelacionException;
 import com.proyecto.gimnasio.model.ClaseGimnasio;
+import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Reservacion;
-import com.proyecto.gimnasio.repository.ReservacionConsultaRepository;
+import com.proyecto.gimnasio.repository.ReservacionRepository;
 
 @Service
 public class CancelacionReservaService {
 
     private static final long MINUTOS_LIMITE = 15L;
 
-    public static final String ESTADO_ACTIVA = "CONFIRMADA";
-    public static final String ESTADO_CANCELADA_CLIENTE = "CANCELADA_CLIENTE";
-    public static final String ESTADO_CANCELADA_ADMIN = "CANCELADA_ADMIN";
-    public static final String ESTADO_CANCELADA_CLASE = "CANCELADA_POR_CLASE";
+    private final ReservacionRepository reservacionRepository;
 
-    private final ReservacionConsultaRepository reservacionConsultaRepository;
-
-    public CancelacionReservaService(ReservacionConsultaRepository reservacionConsultaRepository) {
-        this.reservacionConsultaRepository = reservacionConsultaRepository;
+    public CancelacionReservaService(ReservacionRepository reservacionRepository) {
+        this.reservacionRepository = reservacionRepository;
     }
 
-    private boolean esEstadoCancelable(String estado) {
-        return "CONFIRMADA".equalsIgnoreCase(estado) || "ACTIVA".equalsIgnoreCase(estado);
+    private boolean esEstadoCancelable(EstadoReserva estado) {
+        return estado == EstadoReserva.ACTIVA;
     }
 
     // Cliente cancela su propia reserva
     @Transactional
     public void cancelarComoCliente(Long reservacionId, Long clienteId) {
-        Reservacion reservacion = reservacionConsultaRepository.findById(reservacionId)
+        Reservacion reservacion = reservacionRepository.findById(reservacionId)
                 .orElseThrow(() -> new ReglaCancelacionException("La reservación no existe."));
 
         if (reservacion.getCliente() == null || !reservacion.getCliente().getId().equals(clienteId)) {
@@ -49,27 +44,25 @@ public class CancelacionReservaService {
 
         ClaseGimnasio clase = reservacion.getClase();
         LocalDateTime inicioClase = LocalDateTime.of(clase.getFecha(), clase.getHoraInicio());
+
+        // R7: el cliente puede cancelar hasta 15 minutos después del inicio de la clase.
+        // Transcurridos esos 15 minutos, ya no se permite cancelar.
+        LocalDateTime limiteCancelacion = inicioClase.plusMinutes(MINUTOS_LIMITE);
         LocalDateTime ahora = LocalDateTime.now();
 
-        if (!ahora.isBefore(inicioClase)) {
+        if (!ahora.isBefore(limiteCancelacion)) {
             throw new ReglaCancelacionException(
-                    "No puedes cancelar la reservación porque la clase ya comenzó.");
+                    "El plazo para cancelar venció: solo puedes cancelar hasta 15 minutos después del inicio de la clase.");
         }
 
-        long minutosRestantes = Duration.between(ahora, inicioClase).toMinutes();
-        if (minutosRestantes < MINUTOS_LIMITE) {
-            throw new ReglaCancelacionException(
-                    "La cancelación del cliente debe hacerse al menos 15 minutos antes del inicio de la clase.");
-        }
-
-        reservacion.setEstado(ESTADO_CANCELADA_CLIENTE);
-        reservacionConsultaRepository.save(reservacion);
+        reservacion.setEstado(EstadoReserva.CANCELADA);
+        reservacionRepository.save(reservacion);
     }
 
-    //Administrador cancela cualquier reserva 
+    // Administrador cancela cualquier reserva
     @Transactional
     public void cancelarComoAdmin(Long reservacionId) {
-        Reservacion reservacion = reservacionConsultaRepository.findById(reservacionId)
+        Reservacion reservacion = reservacionRepository.findById(reservacionId)
                 .orElseThrow(() -> new ReglaCancelacionException("La reservación no existe."));
 
         if (!esEstadoCancelable(reservacion.getEstado())) {
@@ -77,18 +70,18 @@ public class CancelacionReservaService {
                     "La reservación ya no está activa y no puede cancelarse nuevamente.");
         }
 
-        reservacion.setEstado(ESTADO_CANCELADA_ADMIN);
-        reservacionConsultaRepository.save(reservacion);
+        reservacion.setEstado(EstadoReserva.CANCELADA);
+        reservacionRepository.save(reservacion);
     }
 
     // Cancela todas las reservas activas de una clase sin eliminar su historial
     @Transactional
     public int cancelarReservasPorClase(Long claseId) {
-        List<Reservacion> activas = reservacionConsultaRepository.buscarActivasPorClase(claseId);
+        List<Reservacion> activas = reservacionRepository.buscarActivasPorClase(claseId);
         for (Reservacion r : activas) {
-            r.setEstado(ESTADO_CANCELADA_CLASE);
+            r.setEstado(EstadoReserva.CANCELADA);
         }
-        reservacionConsultaRepository.saveAll(activas);
+        reservacionRepository.saveAll(activas);
         return activas.size();
     }
 }

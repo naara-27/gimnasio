@@ -1,10 +1,14 @@
 package com.proyecto.gimnasio.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -44,6 +48,12 @@ public class Usuario {
 
     @Column(nullable = false)
     private boolean activo = true;
+
+    @OneToMany(mappedBy = "cliente")
+    private List<Pago> pagos = new ArrayList<>();
+
+    @OneToMany(mappedBy = "cliente")
+    private List<Reservacion> reservaciones = new ArrayList<>();
 
     public Usuario() {
     }
@@ -121,5 +131,13 @@ public class Usuario {
 
     public void setActivo(boolean activo) {
         this.activo = activo;
+    }
+
+    public List<Pago> getPagos() {
+        return pagos;
+    }
+
+    public List<Reservacion> getReservaciones() {
+        return reservaciones;
     }
 }

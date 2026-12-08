@@ -30,9 +30,7 @@ public class SecurityConfig {
                                 .authorizeHttpRequests(auth -> auth
 
                                                 // Acceso público
-                                                .requestMatchers("/login", "/h2-console/**", "/recuperar-password",
-                                                                "/usuarios/recuperar-password", "/reset-password",
-                                                                "/usuarios/reset-password")
+                                                .requestMatchers("/login", "/css/**", "/js/**", "/images/**")
                                                 .permitAll()
 
                                                 // Módulo 5: Cancelación de clases (entrenador y administrador)
@@ -60,7 +58,16 @@ public class SecurityConfig {
                                                 .requestMatchers("/reservaciones/*/cancelar")
                                                 .hasAnyRole("ADMIN", "CLIENTE")
 
-                                                // Gestión de clases: solo administrador y entrenador
+                                                // Gestión de clases: solo administrador crea, edita o elimina
+                                                .requestMatchers(
+                                                                "/clases/nuevo",
+                                                                "/clases/guardar",
+                                                                "/clases/*/editar",
+                                                                "/clases/*/actualizar",
+                                                                "/clases/*/eliminar")
+                                                .hasRole("ADMIN")
+
+                                                // Consulta y cancelación de clases: administrador y entrenador
                                                 .requestMatchers("/clases", "/clases/**")
                                                 .hasAnyRole("ADMIN", "ENTRENADOR")
 
@@ -91,24 +98,21 @@ public class SecurityConfig {
                                                 .requestMatchers("/pagos", "/pagos/**")
                                                 .denyAll()
 
-                                                // Gestión de usuarios: administrador
-                                                .requestMatchers(
-                                                                "/usuarios/nuevo",
-                                                                "/usuarios/*/editar",
-                                                                "/usuarios/*/actualizar",
-                                                                "/usuarios/*/eliminar")
-                                                .hasRole("ADMIN")
-
                                                 // Perfil del usuario autenticado
                                                 .requestMatchers("/perfil", "/usuarios/perfil",
                                                                 "/perfil/actualizar", "/usuarios/perfil/actualizar")
                                                 .hasAnyRole("CLIENTE", "ADMIN", "ENTRENADOR")
 
-                                                // Consulta de usuarios
+                                                // Gestión de usuarios: administrador
                                                 .requestMatchers(
                                                                 "/usuarios",
+                                                                "/usuarios/guardar",
+                                                                "/usuarios/nuevo",
+                                                                "/usuarios/*/editar",
+                                                                "/usuarios/*/actualizar",
+                                                                "/usuarios/*/eliminar",
                                                                 "/usuarios/*")
-                                                .authenticated()
+                                                .hasRole("ADMIN")
 
                                                 // Cualquier otra ruta requiere autenticación
                                                 .anyRequest().authenticated())
@@ -116,19 +120,14 @@ public class SecurityConfig {
                                 // Inicio de sesión
                                 .formLogin(form -> form
                                                 .loginPage("/login")
-                                                .defaultSuccessUrl("/usuarios", true)
+                                                .defaultSuccessUrl("/", true)
                                                 .failureUrl("/login?error")
                                                 .permitAll())
 
                                 // Cierre de sesión
                                 .logout(logout -> logout
                                                 .logoutSuccessUrl("/login?logout")
-                                                .permitAll())
-
-                                // Protección CSRF
-                                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
-
-                                .headers(h -> h.frameOptions(f -> f.sameOrigin()));
+                                                .permitAll());
 
                 return http.build();
         }

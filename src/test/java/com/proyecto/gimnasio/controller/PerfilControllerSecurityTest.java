@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -42,6 +43,7 @@ class PerfilControllerSecurityTest {
                                 .thenAnswer(inv -> inv.getArgument(0));
 
                 mockMvc.perform(post("/usuarios/perfil/actualizar")
+                                .with(csrf())
                                 .param("id", "1")
                                 .param("nombre", "Juan")
                                 .param("cedula", "11111111")
@@ -70,6 +72,7 @@ class PerfilControllerSecurityTest {
                 when(service.buscarPorEmail("cliente1@test.com")).thenReturn(clientePropio);
 
                 mockMvc.perform(post("/usuarios/perfil/actualizar")
+                                .with(csrf())
                                 .param("id", "2")
                                 .param("nombre", "Cliente 2 Modificado")
                                 .param("cedula", "22222222")
@@ -99,6 +102,7 @@ class PerfilControllerSecurityTest {
                                 .thenAnswer(inv -> inv.getArgument(0));
 
                 mockMvc.perform(post("/usuarios/perfil/actualizar")
+                                .with(csrf())
                                 .param("id", "2")
                                 .param("nombre", "Cliente 2 Modificado")
                                 .param("cedula", "22222222")

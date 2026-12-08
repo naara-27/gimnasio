@@ -2,6 +2,7 @@ package com.proyecto.gimnasio.controller;
 
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -36,14 +37,28 @@ public class ClaseController {
         this.clienteRepository = clienteRepository;
     }
 
-    // Listar y buscar clases
+    // Listar y buscar clases. El entrenador solo ve sus propias clases.
     @GetMapping
     public String listar(
             @RequestParam(required = false) String q,
+            Authentication authentication,
             Model model) {
 
-        model.addAttribute("clases", service.buscar(q));
+        boolean esEntrenador = esEntrenador(authentication);
+
+        if (esEntrenador) {
+            Usuario entrenador = obtenerUsuario(authentication);
+            model.addAttribute(
+                    "clases",
+                    entrenador == null
+                            ? List.of()
+                            : service.buscarPorEntrenador(entrenador.getId(), q));
+        } else {
+            model.addAttribute("clases", service.buscar(q));
+        }
+
         model.addAttribute("q", q);
+        model.addAttribute("esEntrenador", esEntrenador);
 
         return "clases/lista";
     }
@@ -168,9 +183,23 @@ public class ClaseController {
     @PostMapping("/{id}/cancelar")
     public String cancelar(
             @PathVariable Long id,
+            Authentication authentication,
             RedirectAttributes flash) {
 
         try {
+            // Un entrenador solo puede cancelar sus propias clases.
+            if (esEntrenador(authentication)) {
+                ClaseGimnasio clase = service.buscarPorId(id);
+                Usuario entrenador = obtenerUsuario(authentication);
+
+                if (entrenador == null || !esPropietario(clase, entrenador)) {
+                    flash.addFlashAttribute(
+                            "error",
+                            "No tiene permisos para cancelar clases de otro entrenador.");
+                    return "redirect:/clases";
+                }
+            }
+
             int canceladas = service.cancelarClase(id);
             flash.addFlashAttribute(
                     "ok",
@@ -190,11 +219,26 @@ public class ClaseController {
     @GetMapping("/{id}")
     public String detalle(
             @PathVariable Long id,
+            Authentication authentication,
             Model model,
             RedirectAttributes flash) {
 
         try {
-            model.addAttribute("clase", service.buscarPorId(id));
+            ClaseGimnasio clase = service.buscarPorId(id);
+
+            // Un entrenador solo puede consultar sus propias clases.
+            if (esEntrenador(authentication)) {
+                Usuario entrenador = obtenerUsuario(authentication);
+
+                if (entrenador == null || !esPropietario(clase, entrenador)) {
+                    flash.addFlashAttribute(
+                            "error",
+                            "No tiene permisos para ver clases de otro entrenador.");
+                    return "redirect:/clases";
+                }
+            }
+
+            model.addAttribute("clase", clase);
             return "clases/detalle";
 
         } catch (RuntimeException e) {
@@ -222,20 +266,32 @@ public class ClaseController {
 
     // Obtener entrenadores activos
     private List<Usuario> obtenerEntrenadores() {
+        return clienteRepository.findByRolAndActivoTrue("ENTRENADOR");
+    }
 
-        List<Usuario> entrenadores = clienteRepository.findByRolAndActivoTrue("ENTRENADOR");
-
-        System.out.println("ENTRENADORES ENCONTRADOS: " + entrenadores.size());
-
-        for (Usuario entrenador : entrenadores) {
-            System.out.println(
-                    "ID: " + entrenador.getId()
-                            + " - Nombre: " + entrenador.getNombre()
-                            + " - Rol: " + entrenador.getRol()
-                            + " - Activo: " + entrenador.isActivo());
+    private Usuario obtenerUsuario(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return null;
         }
 
-        return entrenadores;
+        return clienteRepository.findByEmail(authentication.getName()).orElse(null);
+    }
+
+    private boolean esEntrenador(Authentication authentication) {
+        return tieneRol(authentication, "ROLE_ENTRENADOR")
+                && !tieneRol(authentication, "ROLE_ADMIN");
+    }
+
+    private boolean tieneRol(Authentication authentication, String rol) {
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals(rol));
+    }
+
+    private boolean esPropietario(ClaseGimnasio clase, Usuario entrenador) {
+        return clase.getEntrenador() != null
+                && clase.getEntrenador().getId() != null
+                && clase.getEntrenador().getId().equals(entrenador.getId());
     }
 
     // Comprobar que el usuario seleccionado sea un entrenador activo

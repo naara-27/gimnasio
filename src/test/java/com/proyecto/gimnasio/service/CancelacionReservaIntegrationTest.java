@@ -1,0 +1,173 @@
+package com.proyecto.gimnasio.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.proyecto.gimnasio.exception.ReglaCancelacionException;
+import com.proyecto.gimnasio.model.ClaseGimnasio;
+import com.proyecto.gimnasio.model.EstadoReserva;
+import com.proyecto.gimnasio.model.Pago;
+import com.proyecto.gimnasio.model.Reservacion;
+import com.proyecto.gimnasio.model.Usuario;
+import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
+import com.proyecto.gimnasio.repository.ReservacionRepository;
+import com.proyecto.gimnasio.repository.UsuarioRepository;
+
+@SpringBootTest
+@Transactional
+class CancelacionReservaIntegrationTest {
+
+    @Autowired
+    private ReservacionService reservacionService;
+
+    @Autowired
+    private CancelacionReservaService cancelacionReservaService;
+
+    @Autowired
+    private ClaseGimnasioService claseGimnasioService;
+
+    @Autowired
+    private PagoService pagoService;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ClaseGimnasioRepository claseRepository;
+
+    @Autowired
+    private ReservacionRepository reservacionRepository;
+
+    private Usuario cliente;
+    private Usuario entrenador;
+
+    @BeforeEach
+    void setUp() {
+        cliente = crearUsuario("Cliente Cancelación", "91000001", "cancel.cliente@test.com", "CLIENTE");
+        entrenador = crearUsuario("Entrenador Cancelación", "91000002", "cancel.entrenador@test.com", "ENTRENADOR");
+        pagarMembresia(cliente);
+    }
+
+    @Test
+    void clienteCancelaAntesDelInicioYLiberaCupo() {
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().plusHours(1), 5);
+        Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
+
+        assertEquals(1L, reservacionService.contarOcupados(clase.getId()));
+
+        cancelacionReservaService.cancelarComoCliente(reservacion.getId(), cliente.getId());
+
+        Reservacion cancelada = reservacionRepository.findById(reservacion.getId()).orElseThrow();
+        assertEquals(EstadoReserva.CANCELADA, cancelada.getEstado());
+        assertEquals(0L, reservacionService.contarOcupados(clase.getId()));
+    }
+
+    @Test
+    void clienteCancelaDentroDeLosQuinceMinutosDespuesDelInicio() {
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(5), 5);
+        Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
+
+        cancelacionReservaService.cancelarComoCliente(reservacion.getId(), cliente.getId());
+
+        Reservacion cancelada = reservacionRepository.findById(reservacion.getId()).orElseThrow();
+        assertEquals(EstadoReserva.CANCELADA, cancelada.getEstado());
+    }
+
+    @Test
+    void clienteNoPuedeCancelarDespuesDelLimiteDeQuinceMinutos() {
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(20), 5);
+        Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
+
+        ReglaCancelacionException ex = assertThrows(
+                ReglaCancelacionException.class,
+                () -> cancelacionReservaService.cancelarComoCliente(
+                        reservacion.getId(), cliente.getId()));
+
+        assertTrue(ex.getMessage().contains("15 minutos"));
+        assertEquals(EstadoReserva.ACTIVA,
+                reservacionRepository.findById(reservacion.getId()).orElseThrow().getEstado());
+    }
+
+    @Test
+    void clienteNoPuedeCancelarReservaDeOtroCliente() {
+        Usuario otro = crearUsuario("Otro Cliente", "91000003", "cancel.otro@test.com", "CLIENTE");
+        pagarMembresia(otro);
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().plusHours(1), 5);
+        Reservacion reservacion = reservacionService.reservar(otro.getId(), clase.getId());
+
+        ReglaCancelacionException ex = assertThrows(
+                ReglaCancelacionException.class,
+                () -> cancelacionReservaService.cancelarComoCliente(
+                        reservacion.getId(), cliente.getId()));
+
+        assertTrue(ex.getMessage().contains("tus propias"));
+    }
+
+    @Test
+    void administradorPuedeCancelarSinLimiteDeTiempo() {
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(30), 5);
+        Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
+
+        cancelacionReservaService.cancelarComoAdmin(reservacion.getId());
+
+        assertEquals(EstadoReserva.CANCELADA,
+                reservacionRepository.findById(reservacion.getId()).orElseThrow().getEstado());
+    }
+
+    @Test
+    void cancelarClaseCancelaAutomaticamenteSusReservasActivas() {
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().plusHours(2), 5);
+        Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
+
+        int canceladas = claseGimnasioService.cancelarClase(clase.getId());
+
+        assertEquals(1, canceladas);
+        ClaseGimnasio actualizada = claseRepository.findById(clase.getId()).orElseThrow();
+        assertTrue(actualizada.isCancelada());
+        assertEquals(EstadoReserva.CANCELADA,
+                reservacionRepository.findById(reservacion.getId()).orElseThrow().getEstado());
+    }
+
+    private Usuario crearUsuario(String nombre, String cedula, String email, String rol) {
+        Usuario usuario = new Usuario();
+        usuario.setNombre(nombre);
+        usuario.setCedula(cedula);
+        usuario.setEmail(email);
+        usuario.setPassword("password");
+        usuario.setRol(rol);
+        usuario.setTelefono("88888888");
+        usuario.setActivo(true);
+        return usuarioRepository.save(usuario);
+    }
+
+    private ClaseGimnasio crearClase(LocalDateTime inicio, int cupo) {
+        ClaseGimnasio clase = new ClaseGimnasio();
+        clase.setNombre("Clase de prueba");
+        clase.setTipo("Prueba");
+        clase.setEntrenador(entrenador);
+        clase.setFecha(inicio.toLocalDate());
+        clase.setHoraInicio(inicio.toLocalTime());
+        clase.setCupoMaximo(cupo);
+        return claseRepository.save(clase);
+    }
+
+    private void pagarMembresia(Usuario usuario) {
+        LocalDate hoy = LocalDate.now();
+        pagoService.registrar(new Pago(
+                usuario,
+                hoy,
+                new BigDecimal("25000.00"),
+                hoy.plusDays(30)));
+    }
+}

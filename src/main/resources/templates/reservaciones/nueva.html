@@ -33,6 +33,15 @@
                         La reservación quedará registrada automáticamente a tu nombre.
                     </p>
 
+                    <div th:if="${estadoPago == 'MOROSO'}" class="alert alert-danger">
+                        <strong>Membresía morosa.</strong>
+                        Podés consultar las clases, pero no podrás matricularte hasta regularizar tu pago.
+                    </div>
+
+                    <div th:if="${estadoPago == 'AL DÍA'}" class="alert alert-success">
+                        Tu membresía está al día. Ya podés matricularte.
+                    </div>
+
                     <form th:action="@{/reservaciones/guardar}" method="post">
 
                         <!-- Protección CSRF -->
@@ -55,7 +64,7 @@
 
                                 <option th:each="clase : ${clases}"
                                     th:value="${clase.id}"
-                                    th:text="${clase.nombre + ' - ' + clase.fecha + ' - ' + clase.horaInicio + ' - Entrenador: ' + clase.entrenador.nombre + ' - Cupos disponibles: ' + cuposDisponibles[clase.id]}">
+                                    th:text="${clase.nombre + ' - ' + clase.fecha + ' - ' + clase.horaInicio + ' - Entrenador: ' + clase.entrenador.nombre + ' - Cupos: ' + cuposDisponibles[clase.id] + ' disponibles / ' + cuposOcupados[clase.id] + ' ocupados' + (cuposDisponibles[clase.id] == 0 ? ' - SIN CUPO' : '')}">
                                 </option>
 
                             </select>
@@ -76,6 +85,43 @@
                         </div>
 
                     </form>
+
+                </div>
+
+            </div>
+
+            <div class="card shadow mt-4"
+                 th:if="${clasesNoDisponibles != null and !#lists.isEmpty(clasesNoDisponibles)}">
+
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Clases no disponibles</h5>
+                </div>
+
+                <div class="card-body">
+
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2"
+                            th:each="clase : ${clasesNoDisponibles}">
+
+                            <div>
+                                <strong th:text="${clase.nombre}">Body Pump</strong>
+                                <span class="text-muted"
+                                      th:text="' · ' + ${#temporals.format(clase.fecha, 'dd/MM/yyyy')} + ' ' + ${#temporals.format(clase.horaInicio, 'HH:mm')}">
+                                </span>
+                                <span class="badge text-bg-secondary ms-2"
+                                      th:text="${motivosNoDisponibles[clase.id]}">Ya finalizó</span>
+                            </div>
+
+                            <form th:action="@{/reservaciones/guardar}" method="post" class="mb-0">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <input type="hidden" name="claseId" th:value="${clase.id}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    Intentar reservar
+                                </button>
+                            </form>
+
+                        </li>
+                    </ul>
 
                 </div>
 
