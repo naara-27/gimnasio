@@ -115,9 +115,6 @@
                             <form th:action="@{/reservaciones/guardar}" method="post" class="mb-0">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <input type="hidden" name="claseId" th:value="${clase.id}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    Intentar reservar
-                                </button>
                             </form>
 
                         </li>
