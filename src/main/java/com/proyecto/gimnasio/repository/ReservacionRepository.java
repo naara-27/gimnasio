@@ -89,4 +89,12 @@ public interface ReservacionRepository extends JpaRepository<Reservacion, Long> 
     List<Reservacion> buscarConFiltros(
             @Param("claseId") Long claseId,
             @Param("estado") EstadoReserva estado);
+
+    // Historial general ordenado por fecha y hora descendente
+    @Query("""
+            SELECT r
+            FROM Reservacion r
+            ORDER BY r.clase.fecha DESC, r.clase.horaInicio DESC
+            """)
+    List<Reservacion> buscarTodasOrdenadas();
 }

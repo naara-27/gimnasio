@@ -37,18 +37,20 @@ public class SecurityConfig {
                                                 .requestMatchers("/clases/*/cancelar")
                                                 .hasAnyRole("ADMIN", "ENTRENADOR")
 
-                                                // Módulo 5: Monitoreo de reservas (administrador y entrenador)
-                                                .requestMatchers("/monitoreo/reservas", "/monitoreo/reservas/**")
+                                                // Módulo 5: Monitoreo e historial de reservas (administrador y entrenador)
+                                                .requestMatchers(
+                                                                "/monitoreo/reservas",
+                                                                "/monitoreo/reservas/**",
+                                                                "/reservas/historial")
                                                 .hasAnyRole("ADMIN", "ENTRENADOR")
 
                                                 // Módulo 5: Cancelación administrativa sin límite de 15 min
                                                 .requestMatchers("/admin/reservas/**")
                                                 .hasRole("ADMIN")
 
-                                                // Módulo 5: Reservas activas, historial y cancelación del cliente
+                                                // Módulo 5: Reservas activas y cancelación del cliente
                                                 .requestMatchers(
                                                                 "/reservas/activas",
-                                                                "/reservas/historial",
                                                                 "/reservas/*/cancelar-cliente")
                                                 .hasAnyRole("CLIENTE", "ADMIN", "ENTRENADOR")
 

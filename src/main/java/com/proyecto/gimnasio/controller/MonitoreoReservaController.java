@@ -1,5 +1,6 @@
 package com.proyecto.gimnasio.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -32,11 +33,10 @@ public class MonitoreoReservaController {
         return "reservas/activas";
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'ENTRENADOR')")
     @GetMapping("/reservas/historial")
-    public String verHistorial(Authentication authentication, Model model) {
-        Usuario cliente = obtenerCliente(authentication);
-        model.addAttribute("reservas", monitoreoReservaService.obtenerHistorialCliente(cliente.getId()));
-        model.addAttribute("cliente", cliente);
+    public String verHistorial(Model model) {
+        model.addAttribute("reservas", monitoreoReservaService.monitorearReservas(null, null));
         return "reservas/historial";
     }
 
@@ -60,3 +60,4 @@ public class MonitoreoReservaController {
                 .orElseThrow(() -> new ReglaCancelacionException("No se encontró el usuario autenticado."));
     }
 }
+

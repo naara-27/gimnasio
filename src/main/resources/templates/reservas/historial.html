@@ -1,63 +1,70 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Historial de Reservas</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
 </head>
 <body class="bg-light">
 
 <div th:replace="~{componentes/menu :: menu}"></div>
 
-<div class="container py-5">
+<div class="container py-5" sec:authorize="hasAnyRole('ADMIN', 'ENTRENADOR')">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="mb-0">Historial de Reservas</h2>
-        <a th:href="@{/reservas/activas}" class="btn btn-outline-secondary">Ver reservas activas</a>
+        <div>
+            <h2 class="fw-bold mb-1">Historial de Reservas</h2>
+            <p class="text-muted mb-0">Registro general de reservas activas, canceladas y completadas</p>
+        </div>
+        <a th:href="@{/monitoreo/reservas}" class="btn btn-outline-dark">Ir a Monitoreo</a>
     </div>
 
-    <div class="card shadow" th:if="${reservas != null and !#lists.isEmpty(reservas)}">
+    <div class="card shadow-sm">
         <div class="card-body">
-
-            <div class="table-responsive">
-                <table class="table table-striped table-hover align-middle mb-0">
+            <div class="table-responsive" th:if="${reservas != null and !#lists.isEmpty(reservas)}">
+                <table class="table table-hover align-middle mb-0">
                     <thead class="table-dark">
                         <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
                             <th>Clase</th>
-                            <th>Entrenador</th>
-                            <th>Fecha de la clase</th>
-                            <th>Hora</th>
-                            <th>Fecha de reservación</th>
+                            <th>Fecha</th>
+                            <th>Hora Inicio</th>
+                            <th>Fecha Reservación</th>
                             <th>Estado</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:each="r : ${reservas}">
+                            <td th:text="${r.id}">1</td>
+                            <td th:text="${r.cliente.nombre}">Cliente</td>
                             <td th:text="${r.clase.nombre}">Clase</td>
-                            <td th:text="${r.clase.entrenador.nombre}">Entrenador</td>
-                            <td th:text="${#temporals.format(r.clase.fecha, 'dd/MM/yyyy')}">2026-12-07</td>
-                            <td th:text="${#temporals.format(r.clase.horaInicio, 'HH:mm')}">10:00</td>
-                            <td th:text="${#temporals.format(r.fechaReservacion, 'dd/MM/yyyy HH:mm')}">2026-12-01T09:00</td>
+                            <td th:text="${r.clase.fecha}">2026-12-07</td>
+                            <td th:text="${r.clase.horaInicio}">10:00</td>
+                            <td th:text="${r.fechaReservacion}">2026-12-01T09:00</td>
                             <td>
                                 <span class="badge"
-                                      th:classappend="${r.estado.name() == 'ACTIVA'} ? 'text-bg-success' : 'text-bg-secondary'"
-                                      th:text="${r.estado}">ACTIVA</span>
+                                      th:classappend="${r.estado == 'CONFIRMADA' or r.estado == 'ACTIVA'} ? 'bg-success' : (${r.estado == 'COMPLETADA'} ? 'bg-primary' : 'bg-secondary')"
+                                      th:text="${r.estado}">
+                                    CONFIRMADA
+                                </span>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
+            <p th:if="${reservas == null or #lists.isEmpty(reservas)}" class="text-center text-muted py-4 mb-0">
+                No hay registros en el historial.
+            </p>
         </div>
-    </div>
-
-    <div th:if="${reservas == null or #lists.isEmpty(reservas)}"
-         class="alert alert-info mb-0">
-        No tienes registros en tu historial.
     </div>
 
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
