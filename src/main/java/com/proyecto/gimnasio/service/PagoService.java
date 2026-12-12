@@ -10,29 +10,44 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.proyecto.gimnasio.model.Pago;
+import com.proyecto.gimnasio.model.TipoMembresia;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.PagoRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
+/**
+ * Gestiona los pagos y la vigencia de las membresías.
+ */
 @Service
 public class PagoService {
 
     private final PagoRepository pagoRepository;
     private final UsuarioRepository clienteRepository;
+    private final TarifaMembresiaService tarifaService;
 
     public PagoService(PagoRepository pagoRepository,
-            UsuarioRepository clienteRepository) {
+            UsuarioRepository clienteRepository,
+            TarifaMembresiaService tarifaService) {
 
         this.pagoRepository = pagoRepository;
         this.clienteRepository = clienteRepository;
+        this.tarifaService = tarifaService;
     }
 
-    // Listar clientes activos
+    /**
+     * Lista los clientes activos.
+     * @return lista de clientes activos
+     */
     public List<Usuario> listarClientes() {
         return clienteRepository.findByRolAndActivoTrue("CLIENTE");
     }
 
-    // Registrar un pago
+    /**
+     * Registra un pago de membresía.
+     * @param pago pago que se desea registrar
+     * @return pago registrado
+     * @throws IllegalArgumentException si los datos no son válidos
+     */
     @Transactional
     public Pago registrar(Pago pago) {
 
@@ -53,46 +68,85 @@ public class PagoService {
                     "Solo se pueden registrar pagos de clientes activos");
         }
 
-        if (pago.getMonto() == null
-                || pago.getMonto().compareTo(BigDecimal.ZERO) <= 0) {
+        if (pago.getTipoMembresia() == null) {
             throw new IllegalArgumentException(
-                    "El monto debe ser mayor a cero");
+                    "Debe seleccionar un tipo de membresía");
         }
 
-        if (pago.getFechaPago() == null) {
+        // Evita que el cliente pierda días de una membresía vigente
+        if (estaAlDia(cliente.getId())) {
             throw new IllegalArgumentException(
-                    "La fecha de pago es requerida");
+                    "El cliente ya cuenta con una membresía vigente");
         }
 
-        if (pago.getFechaVencimiento() == null) {
-            throw new IllegalArgumentException(
-                    "La fecha de vencimiento es requerida");
-        }
+        // La fecha de pago siempre corresponde al día actual
+        LocalDate fechaPago = LocalDate.now();
 
-        if (!pago.getFechaVencimiento().isAfter(pago.getFechaPago())) {
-            throw new IllegalArgumentException(
-                    "La fecha de vencimiento debe ser posterior a la fecha de pago");
-        }
+        // El monto se obtiene de la tarifa registrada en la BD
+        BigDecimal monto = tarifaService.obtenerMonto(
+                pago.getTipoMembresia());
+
+        LocalDate fechaVencimiento = calcularVencimiento(
+                fechaPago, pago.getTipoMembresia());
 
         pago.setId(null);
         pago.setCliente(cliente);
+        pago.setFechaPago(fechaPago);
+        pago.setMonto(monto);
+        pago.setFechaVencimiento(fechaVencimiento);
 
         return pagoRepository.save(pago);
     }
 
-    // Consultar el último pago del cliente
+    // Calcula el primer día en que la membresía deja de estar vigente
+    private LocalDate calcularVencimiento(LocalDate fechaPago,
+            TipoMembresia tipo) {
+
+        switch (tipo) {
+
+            case DIARIA:
+                return fechaPago.plusDays(1);
+
+            case MENSUAL:
+                return fechaPago.plusMonths(1);
+
+            case TRIMESTRAL:
+                return fechaPago.plusMonths(3);
+
+            case ANUAL:
+                return fechaPago.plusYears(1);
+
+            default:
+                throw new IllegalArgumentException(
+                        "Tipo de membresía no válido");
+        }
+    }
+
+    /**
+     * Consulta el último pago del cliente.
+     * @param clienteId identificador del cliente
+     * @return último pago registrado, si existe
+     */
     public Optional<Pago> ultimoPago(Long clienteId) {
         return pagoRepository
                 .findFirstByClienteIdOrderByFechaPagoDescIdDesc(clienteId);
     }
 
-    // Consultar el historial de pagos del cliente
+    /**
+     * Consulta el historial de pagos del cliente.
+     * @param clienteId identificador del cliente
+     * @return historial de pagos
+     */
     public List<Pago> listarPorCliente(Long clienteId) {
         return pagoRepository
                 .findByClienteIdOrderByFechaPagoDesc(clienteId);
     }
 
-    // Verificar si el cliente está al día
+    /**
+     * Verifica si el cliente tiene una membresía vigente.
+     * @param clienteId identificador del cliente
+     * @return true si la membresía está vigente
+     */
     public boolean estaAlDia(Long clienteId) {
 
         Optional<Pago> ultimoPago = ultimoPago(clienteId);
@@ -101,11 +155,24 @@ public class PagoService {
             return false;
         }
 
-        return !ultimoPago.get().getFechaVencimiento()
-                .isBefore(LocalDate.now());
+        Pago pago = ultimoPago.get();
+
+        // Conserva la vigencia original de los pagos anteriores
+        if (pago.getTipoMembresia() == null) {
+            return !pago.getFechaVencimiento()
+                    .isBefore(LocalDate.now());
+        }
+
+        // Las nuevas membresías vencen al comenzar la fecha de vencimiento
+        return LocalDate.now()
+                .isBefore(pago.getFechaVencimiento());
     }
 
-    // Consultar el estado de pago del cliente
+    /**
+     * Consulta el estado de la membresía del cliente.
+     * @param clienteId identificador del cliente
+     * @return estado de la membresía
+     */
     public String estadoPago(Long clienteId) {
 
         if (estaAlDia(clienteId)) {
@@ -115,7 +182,10 @@ public class PagoService {
         return "MOROSO";
     }
 
-    // Listar clientes morosos
+    /**
+     * Lista los clientes activos con membresías vencidas o sin pagos.
+     * @return lista de clientes morosos
+     */
     public List<Usuario> listarMorosos() {
 
         List<Usuario> clientes = listarClientes();

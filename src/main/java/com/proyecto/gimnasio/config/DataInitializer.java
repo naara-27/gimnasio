@@ -18,14 +18,20 @@ import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Pago;
 import com.proyecto.gimnasio.model.Reservacion;
+import com.proyecto.gimnasio.model.TarifaMembresia;
+import com.proyecto.gimnasio.model.TipoMembresia;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 import com.proyecto.gimnasio.repository.PagoRepository;
 import com.proyecto.gimnasio.repository.ReservacionRepository;
+import com.proyecto.gimnasio.repository.TarifaMembresiaRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 import com.proyecto.gimnasio.service.PagoService;
 import com.proyecto.gimnasio.service.UsuarioService;
 
+/**
+ * Inicializa los datos y escenarios de demostración del sistema.
+ */
 @Configuration
 @ConditionalOnProperty(name = "app.data.init.enabled", havingValue = "true", matchIfMissing = true)
 public class DataInitializer {
@@ -43,6 +49,7 @@ public class DataInitializer {
                         ClaseGimnasioRepository claseRepository,
                         ReservacionRepository reservacionRepository,
                         PagoRepository pagoRepository,
+                        TarifaMembresiaRepository tarifaRepository,
                         JdbcTemplate jdbcTemplate) {
 
                 return args -> {
@@ -50,6 +57,9 @@ public class DataInitializer {
                         migrarEstadosLegacy(jdbcTemplate);
 
                         LocalDate hoy = LocalDate.now();
+
+                        // Inicializar las tarifas sin modificar los precios existentes.
+                        cargarTarifasIniciales(tarifaRepository);
 
                         // Usuarios base: se crean solo si no existen (idempotente).
                         asegurarUsuario(repo, service,
@@ -81,14 +91,14 @@ public class DataInitializer {
                                         "ENTRENADOR", "22222222");
 
                         // Pagos: garantizan los estados de morosidad usados en la demo.
-                        asegurarPagoAlDia(pagoService, maria, hoy);
-                        asegurarPagoAlDia(pagoService, pedro, hoy);
+                        asegurarPagoAlDia(pagoService, pagoRepository, maria, hoy);
+                        asegurarPagoAlDia(pagoService, pagoRepository, pedro, hoy);
 
                         if (resetDemo) {
                                 // Deja a Juan nuevamente moroso para poder repetir.
                                 reiniciarPagoVencido(pagoService, pagoRepository, juan, hoy);
                         } else {
-                                asegurarPagoVencido(pagoService, juan, hoy);
+                                asegurarPagoVencido(pagoService, pagoRepository, juan, hoy);
                         }
 
                         // Clases y reservas de demostración.
@@ -102,6 +112,34 @@ public class DataInitializer {
                                         claseRepository,
                                         reservacionRepository);
                 };
+        }
+
+        // Carga los precios iniciales de las cuatro membresías.
+        private void cargarTarifasIniciales(
+                        TarifaMembresiaRepository repository) {
+
+                asegurarTarifa(repository, TipoMembresia.DIARIA,
+                                new BigDecimal("3000.00"));
+
+                asegurarTarifa(repository, TipoMembresia.MENSUAL,
+                                new BigDecimal("25000.00"));
+
+                asegurarTarifa(repository, TipoMembresia.TRIMESTRAL,
+                                new BigDecimal("65000.00"));
+
+                asegurarTarifa(repository, TipoMembresia.ANUAL,
+                                new BigDecimal("240000.00"));
+        }
+
+        // Evita sobrescribir las tarifas modificadas por el administrador.
+        private void asegurarTarifa(
+                        TarifaMembresiaRepository repository,
+                        TipoMembresia tipo,
+                        BigDecimal monto) {
+
+                if (!repository.existsByTipo(tipo)) {
+                        repository.save(new TarifaMembresia(tipo, monto));
+                }
         }
 
         private Usuario asegurarUsuario(
@@ -120,40 +158,56 @@ public class DataInitializer {
         }
 
         private void asegurarPagoAlDia(
-                        PagoService pagoService, Usuario usuario, LocalDate hoy) {
+                        PagoService pagoService,
+                        PagoRepository pagoRepository,
+                        Usuario usuario,
+                        LocalDate hoy) {
 
                 if (pagoService.estaAlDia(usuario.getId())) {
                         return;
                 }
 
-                // Si nunca tuvo pagos, se deja un historial con un pago anterior.
+                // Los pagos históricos de prueba requieren fechas anteriores.
                 if (pagoService.listarPorCliente(usuario.getId()).isEmpty()) {
-                        pagoService.registrar(new Pago(
+
+                        LocalDate fechaAnterior = hoy.minusMonths(1).minusDays(5);
+
+                        pagoRepository.save(new Pago(
                                         usuario,
-                                        hoy.minusDays(35),
+                                        TipoMembresia.MENSUAL,
+                                        fechaAnterior,
                                         MONTO_MEMBRESIA,
-                                        hoy.minusDays(5)));
+                                        fechaAnterior.plusMonths(1)));
                 }
 
-                pagoService.registrar(new Pago(
+                LocalDate fechaPago = hoy.minusDays(5);
+
+                pagoRepository.save(new Pago(
                                 usuario,
-                                hoy.minusDays(5),
+                                TipoMembresia.MENSUAL,
+                                fechaPago,
                                 MONTO_MEMBRESIA,
-                                hoy.plusDays(25)));
+                                fechaPago.plusMonths(1)));
         }
 
         private void asegurarPagoVencido(
-                        PagoService pagoService, Usuario usuario, LocalDate hoy) {
+                        PagoService pagoService,
+                        PagoRepository pagoRepository,
+                        Usuario usuario,
+                        LocalDate hoy) {
 
                 if (!pagoService.listarPorCliente(usuario.getId()).isEmpty()) {
                         return;
                 }
 
-                pagoService.registrar(new Pago(
+                LocalDate fechaPago = hoy.minusMonths(1).minusDays(10);
+
+                pagoRepository.save(new Pago(
                                 usuario,
-                                hoy.minusDays(40),
+                                TipoMembresia.MENSUAL,
+                                fechaPago,
                                 MONTO_MEMBRESIA,
-                                hoy.minusDays(10)));
+                                fechaPago.plusMonths(1)));
         }
 
         private void reiniciarPagoVencido(
@@ -164,11 +218,11 @@ public class DataInitializer {
 
                 pagoRepository.deleteAll(pagoService.listarPorCliente(usuario.getId()));
 
-                pagoService.registrar(new Pago(
+                asegurarPagoVencido(
+                                pagoService,
+                                pagoRepository,
                                 usuario,
-                                hoy.minusDays(40),
-                                MONTO_MEMBRESIA,
-                                hoy.minusDays(10)));
+                                hoy);
         }
 
         private void cargarClasesYReservasDePrueba(

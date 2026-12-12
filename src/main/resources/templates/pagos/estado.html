@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Vista para consultar el estado de membresía. Rol: CLIENTE. -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -33,6 +34,11 @@
             <div th:if="${ultimoPago != null}">
 
                 <p>
+                    <strong>Tipo de membresía:</strong>
+                    <span th:text="${ultimoPago.tipoMembresia != null ? ultimoPago.tipoMembresia : 'No especificada'}"></span>
+                </p>
+
+                <p>
                     <strong>Último pago:</strong>
                     <span th:text="${ultimoPago.fechaPago}"></span>
                 </p>
@@ -45,6 +51,11 @@
                 <p>
                     <strong>Fecha de vencimiento:</strong>
                     <span th:text="${ultimoPago.fechaVencimiento}"></span>
+                </p>
+
+                <p th:if="${ultimoPago.tipoMembresia != null}">
+                    <strong>Último día de vigencia:</strong>
+                    <span th:text="${ultimoPago.fechaVencimiento.minusDays(1)}"></span>
                 </p>
 
             </div>

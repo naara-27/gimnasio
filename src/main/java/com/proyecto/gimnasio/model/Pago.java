@@ -7,6 +7,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,6 +19,9 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Representa los pagos de membresías realizados por los clientes.
+ */
 @Entity
 @Table(name = "pagos")
 public class Pago {
@@ -30,11 +35,17 @@ public class Pago {
     @JoinColumn(name = "cliente_id", nullable = false)
     private Usuario cliente;
 
+    // Permite conservar los pagos anteriores sin tipo de membresía
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_membresia")
+    private TipoMembresia tipoMembresia;
+
     @NotNull(message = "La fecha de pago es requerida")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     @Column(name = "fecha_pago", nullable = false)
     private LocalDate fechaPago;
 
+    // Conserva el monto pagado aunque cambie la tarifa
     @NotNull(message = "El monto es requerido")
     @DecimalMin(value = "0.0", inclusive = false,
             message = "El monto debe ser mayor a cero")
@@ -57,6 +68,16 @@ public class Pago {
         this.fechaVencimiento = fechaVencimiento;
     }
 
+    public Pago(Usuario cliente, TipoMembresia tipoMembresia,
+            LocalDate fechaPago, BigDecimal monto,
+            LocalDate fechaVencimiento) {
+        this.cliente = cliente;
+        this.tipoMembresia = tipoMembresia;
+        this.fechaPago = fechaPago;
+        this.monto = monto;
+        this.fechaVencimiento = fechaVencimiento;
+    }
+
     public Long getId() {
         return id;
     }
@@ -71,6 +92,14 @@ public class Pago {
 
     public void setCliente(Usuario cliente) {
         this.cliente = cliente;
+    }
+
+    public TipoMembresia getTipoMembresia() {
+        return tipoMembresia;
+    }
+
+    public void setTipoMembresia(TipoMembresia tipoMembresia) {
+        this.tipoMembresia = tipoMembresia;
     }
 
     public LocalDate getFechaPago() {

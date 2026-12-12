@@ -8,6 +8,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * Configura la seguridad y los permisos de acceso del sistema.
+ */
 @Configuration
 public class SecurityConfig {
 
@@ -79,6 +82,10 @@ public class SecurityConfig {
                                                                 "/reservaciones/guardar",
                                                                 "/reservaciones/mis-reservaciones")
                                                 .hasRole("CLIENTE")
+
+                                                // Gestión de tarifas de membresías: administrador
+                                                .requestMatchers("/tarifas", "/tarifas/**")
+                                                .hasRole("ADMIN")
 
                                                 // Registro de pagos: administrador
                                                 .requestMatchers(

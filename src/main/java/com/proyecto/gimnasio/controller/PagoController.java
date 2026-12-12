@@ -15,25 +15,34 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.proyecto.gimnasio.model.Pago;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.service.PagoService;
+import com.proyecto.gimnasio.service.TarifaMembresiaService;
 import com.proyecto.gimnasio.service.UsuarioService;
 
-import jakarta.validation.Valid;
-
+/**
+ * Controla el registro y la consulta de pagos de membresías.
+ */
 @Controller
 @RequestMapping("/pagos")
 public class PagoController {
 
     private final PagoService service;
     private final UsuarioService usuarioService;
+    private final TarifaMembresiaService tarifaService;
 
     public PagoController(PagoService service,
-            UsuarioService usuarioService) {
+            UsuarioService usuarioService,
+            TarifaMembresiaService tarifaService) {
 
         this.service = service;
         this.usuarioService = usuarioService;
+        this.tarifaService = tarifaService;
     }
 
-    // Mostrar formulario de registro de pagos
+    /**
+     * Muestra el formulario de registro de pagos.
+     * @param model datos de la vista
+     * @return formulario de pagos
+     */
     @GetMapping("/nuevo")
     public String nuevo(Model model) {
 
@@ -41,25 +50,40 @@ public class PagoController {
         pago.setFechaPago(LocalDate.now());
 
         model.addAttribute("pago", pago);
-        model.addAttribute("clientes", service.listarClientes());
+
+        cargarFormulario(model);
 
         return "pagos/formulario";
     }
 
-    // Registrar un pago
+    /**
+     * Registra un pago de membresía.
+     * @param pago datos del pago
+     * @param errores errores del formulario
+     * @param model datos de la vista
+     * @param flash mensajes de confirmación
+     * @return formulario o redirección
+     */
     @PostMapping("/guardar")
     public String guardar(
-            @Valid @ModelAttribute("pago") Pago pago,
+            @ModelAttribute("pago") Pago pago,
             BindingResult errores,
             Model model,
             RedirectAttributes flash) {
 
         if (errores.hasErrors()) {
-            model.addAttribute("clientes", service.listarClientes());
+
+            cargarFormulario(model);
+
+            model.addAttribute("error",
+                    "Revise los datos seleccionados");
+
             return "pagos/formulario";
         }
 
         try {
+
+            // El servicio calcula el monto y las fechas automáticamente
             service.registrar(pago);
 
             flash.addFlashAttribute(
@@ -70,14 +94,27 @@ public class PagoController {
 
         } catch (IllegalArgumentException e) {
 
-            model.addAttribute("clientes", service.listarClientes());
+            cargarFormulario(model);
             model.addAttribute("error", e.getMessage());
 
             return "pagos/formulario";
         }
     }
 
-    // Consultar el estado de pago del cliente autenticado
+    // Carga los datos necesarios para mostrar el formulario
+    private void cargarFormulario(Model model) {
+
+        model.addAttribute("clientes", service.listarClientes());
+        model.addAttribute("tarifas", tarifaService.listar());
+        model.addAttribute("fechaActual", LocalDate.now());
+    }
+
+    /**
+     * Consulta el estado de membresía del cliente.
+     * @param authentication usuario autenticado
+     * @param model datos de la vista
+     * @return vista del estado de membresía
+     */
     @GetMapping("/estado")
     public String estado(
             Authentication authentication,
@@ -99,7 +136,12 @@ public class PagoController {
         return "pagos/estado";
     }
 
-    // Consultar el historial de pagos del cliente autenticado
+    /**
+     * Consulta el historial de pagos del cliente.
+     * @param authentication usuario autenticado
+     * @param model datos de la vista
+     * @return vista del historial de pagos
+     */
     @GetMapping("/historial")
     public String historial(
             Authentication authentication,
@@ -117,7 +159,11 @@ public class PagoController {
         return "pagos/historial";
     }
 
-    // Consultar el listado de clientes morosos
+    /**
+     * Consulta los clientes morosos.
+     * @param model datos de la vista
+     * @return vista de clientes morosos
+     */
     @GetMapping("/morosos")
     public String morosos(Model model) {
 

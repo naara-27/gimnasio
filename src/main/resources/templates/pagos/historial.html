@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Vista para consultar el historial de pagos. Rol: CLIENTE. -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -23,6 +24,7 @@
         <thead class="table-dark">
             <tr>
                 <th>ID</th>
+                <th>Tipo de membresía</th>
                 <th>Fecha de pago</th>
                 <th>Monto (₡)</th>
                 <th>Fecha de vencimiento</th>
@@ -33,13 +35,14 @@
 
             <tr th:each="p : ${pagos}">
                 <td th:text="${p.id}"></td>
+                <td th:text="${p.tipoMembresia != null ? p.tipoMembresia : 'No especificada'}"></td>
                 <td th:text="${p.fechaPago}"></td>
                 <td th:text="${p.monto}"></td>
                 <td th:text="${p.fechaVencimiento}"></td>
             </tr>
 
             <tr th:if="${#lists.isEmpty(pagos)}">
-                <td colspan="4" class="text-center text-muted">
+                <td colspan="5" class="text-center text-muted">
                     No tiene pagos registrados
                 </td>
             </tr>

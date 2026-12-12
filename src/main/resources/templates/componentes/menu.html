@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Componente de navegación del sistema según el rol del usuario. Roles: ADMIN, ENTRENADOR y CLIENTE. -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
@@ -43,6 +44,12 @@
            th:href="@{/pagos/nuevo}"
            class="text-white text-decoration-none">
             Registrar Pago
+        </a>
+
+        <a sec:authorize="hasRole('ADMIN')"
+           th:href="@{/tarifas}"
+           class="text-white text-decoration-none">
+            Tarifas de Membresías
         </a>
 
         <a sec:authorize="hasAnyRole('ADMIN', 'ENTRENADOR')"
