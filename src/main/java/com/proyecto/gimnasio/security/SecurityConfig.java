@@ -57,6 +57,14 @@ public class SecurityConfig {
                                                                 "/reservas/*/cancelar-cliente")
                                                 .hasAnyRole("CLIENTE", "ADMIN", "ENTRENADOR")
 
+                                                // Módulo 6: Reportes exclusivos para administrador y entrenador
+                                                .requestMatchers(
+                                                                "/reportes",
+                                                                "/reportes/**",
+                                                                "/pagos/morosos",
+                                                                "/pagos/morosos/**")
+                                                .hasAnyRole("ADMIN", "ENTRENADOR")
+
                                                 // Reservaciones: administrador
                                                 .requestMatchers("/reservaciones").hasRole("ADMIN")
 
@@ -92,10 +100,6 @@ public class SecurityConfig {
                                                                 "/pagos/nuevo",
                                                                 "/pagos/guardar")
                                                 .hasRole("ADMIN")
-
-                                                // Consulta de clientes morosos
-                                                .requestMatchers("/pagos/morosos")
-                                                .hasAnyRole("ADMIN", "ENTRENADOR")
 
                                                 // Estado e historial de pagos: cliente
                                                 .requestMatchers(

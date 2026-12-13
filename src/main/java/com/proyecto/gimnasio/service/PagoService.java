@@ -2,8 +2,11 @@ package com.proyecto.gimnasio.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -16,7 +19,8 @@ import com.proyecto.gimnasio.repository.PagoRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
 /**
- * Gestiona los pagos y la vigencia de las membresías.
+ * Gestiona los pagos, la vigencia de las membresías
+ * y el reporte de clientes morosos.
  */
 @Service
 public class PagoService {
@@ -155,17 +159,19 @@ public class PagoService {
             return false;
         }
 
-        Pago pago = ultimoPago.get();
+        return pagoVigente(ultimoPago.get(), LocalDate.now());
+    }
+
+    // Centraliza la validación de vigencia para pagos y reportes
+    private boolean pagoVigente(Pago pago, LocalDate fecha) {
 
         // Conserva la vigencia original de los pagos anteriores
         if (pago.getTipoMembresia() == null) {
-            return !pago.getFechaVencimiento()
-                    .isBefore(LocalDate.now());
+            return !pago.getFechaVencimiento().isBefore(fecha);
         }
 
         // Las nuevas membresías vencen al comenzar la fecha de vencimiento
-        return LocalDate.now()
-                .isBefore(pago.getFechaVencimiento());
+        return fecha.isBefore(pago.getFechaVencimiento());
     }
 
     /**
@@ -199,5 +205,71 @@ public class PagoService {
         }
 
         return morosos;
+    }
+
+    /**
+     * Genera la información del reporte de clientes morosos.
+     * @param fechaReporte fecha de generación del reporte
+     * @return lista con los datos de los clientes morosos
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> generarReporteMorosos(
+            LocalDate fechaReporte) {
+
+        List<Map<String, Object>> reporte = new ArrayList<>();
+
+        for (Usuario cliente : listarClientes()) {
+
+            Optional<Pago> ultimo = ultimoPago(cliente.getId());
+
+            // Excluye a los clientes que tienen una membresía vigente
+            if (ultimo.isPresent()
+                    && pagoVigente(ultimo.get(), fechaReporte)) {
+                continue;
+            }
+
+            Map<String, Object> fila = new LinkedHashMap<>();
+
+            fila.put("id", cliente.getId());
+            fila.put("cedula", cliente.getCedula());
+            fila.put("nombre", cliente.getNombre());
+            fila.put("email", cliente.getEmail());
+            fila.put("telefono", cliente.getTelefono());
+
+            if (ultimo.isPresent()) {
+
+                Pago pago = ultimo.get();
+
+                fila.put("fechaVencimiento",
+                        pago.getFechaVencimiento());
+
+                fila.put("diasAtraso",
+                        calcularDiasAtraso(pago, fechaReporte));
+
+            } else {
+
+                // Sin pagos no existe una fecha para calcular el atraso
+                fila.put("fechaVencimiento", null);
+                fila.put("diasAtraso", null);
+            }
+
+            reporte.add(fila);
+        }
+
+        return reporte;
+    }
+
+    // Calcula los días de atraso según la vigencia de cada pago
+    private long calcularDiasAtraso(Pago pago, LocalDate fechaReporte) {
+
+        long dias = ChronoUnit.DAYS.between(
+                pago.getFechaVencimiento(), fechaReporte);
+
+        // Las nuevas membresías están vencidas desde el primer día
+        if (pago.getTipoMembresia() != null) {
+            dias++;
+        }
+
+        return Math.max(0, dias);
     }
 }

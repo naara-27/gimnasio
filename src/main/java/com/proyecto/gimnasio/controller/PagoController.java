@@ -1,7 +1,16 @@
 package com.proyecto.gimnasio.controller;
 
+import java.io.IOException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
 
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,8 +27,11 @@ import com.proyecto.gimnasio.service.PagoService;
 import com.proyecto.gimnasio.service.TarifaMembresiaService;
 import com.proyecto.gimnasio.service.UsuarioService;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 /**
- * Controla el registro y la consulta de pagos de membresías.
+ * Controla el registro y la consulta de pagos de membresías
+ * y la generación del reporte de clientes morosos.
  */
 @Controller
 @RequestMapping("/pagos")
@@ -160,15 +172,144 @@ public class PagoController {
     }
 
     /**
-     * Consulta los clientes morosos.
+     * Genera el reporte de clientes morosos a la fecha actual.
      * @param model datos de la vista
-     * @return vista de clientes morosos
+     * @return vista del reporte de clientes morosos
      */
     @GetMapping("/morosos")
     public String morosos(Model model) {
 
-        model.addAttribute("clientes", service.listarMorosos());
+        LocalDate fechaReporte = LocalDate.now();
+
+        List<Map<String, Object>> reporte =
+                service.generarReporteMorosos(fechaReporte);
+
+        model.addAttribute("clientes", reporte);
+        model.addAttribute("fechaReporte", fechaReporte);
+        model.addAttribute("totalMorosos", reporte.size());
 
         return "pagos/morosos";
+    }
+
+    /**
+     * Exporta el reporte de clientes morosos a Excel.
+     * @param response respuesta HTTP para descargar el archivo
+     * @throws IOException si ocurre un error al generar el archivo
+     */
+    @GetMapping("/morosos/excel")
+    public void exportarMorososExcel(
+            HttpServletResponse response) throws IOException {
+
+        LocalDate fechaReporte = LocalDate.now();
+
+        // Utiliza los mismos criterios que el reporte en pantalla
+        List<Map<String, Object>> reporte =
+                service.generarReporteMorosos(fechaReporte);
+
+        DateTimeFormatter formato =
+                DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        response.setContentType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+        response.setHeader(
+                "Content-Disposition",
+                "attachment; filename=Reporte_Morosos_"
+                        + fechaReporte + ".xlsx");
+
+        try (XSSFWorkbook libro = new XSSFWorkbook()) {
+
+            Sheet hoja = libro.createSheet("Clientes morosos");
+
+            Font fuenteNegrita = libro.createFont();
+            fuenteNegrita.setBold(true);
+
+            CellStyle estiloEncabezado = libro.createCellStyle();
+            estiloEncabezado.setFont(fuenteNegrita);
+
+            Row titulo = hoja.createRow(0);
+            titulo.createCell(0)
+                    .setCellValue("Reporte de clientes morosos");
+
+            titulo.getCell(0).setCellStyle(estiloEncabezado);
+
+            Row fecha = hoja.createRow(1);
+            fecha.createCell(0).setCellValue("Fecha del reporte");
+            fecha.createCell(1)
+                    .setCellValue(fechaReporte.format(formato));
+
+            Row total = hoja.createRow(2);
+            total.createCell(0).setCellValue("Total de morosos");
+            total.createCell(1).setCellValue(reporte.size());
+
+            String[] encabezados = {
+                "Cédula",
+                "Nombre completo",
+                "Correo electrónico",
+                "Teléfono",
+                "Fecha de vencimiento",
+                "Días de atraso"
+            };
+
+            Row encabezado = hoja.createRow(4);
+
+            for (int i = 0; i < encabezados.length; i++) {
+
+                encabezado.createCell(i)
+                        .setCellValue(encabezados[i]);
+
+                encabezado.getCell(i)
+                        .setCellStyle(estiloEncabezado);
+            }
+
+            int numeroFila = 5;
+
+            for (Map<String, Object> cliente : reporte) {
+
+                Row fila = hoja.createRow(numeroFila++);
+
+                fila.createCell(0).setCellValue(
+                        (String) cliente.get("cedula"));
+
+                fila.createCell(1).setCellValue(
+                        (String) cliente.get("nombre"));
+
+                fila.createCell(2).setCellValue(
+                        (String) cliente.get("email"));
+
+                fila.createCell(3).setCellValue(
+                        (String) cliente.get("telefono"));
+
+                LocalDate vencimiento =
+                        (LocalDate) cliente.get("fechaVencimiento");
+
+                Number diasAtraso =
+                        (Number) cliente.get("diasAtraso");
+
+                // Los clientes sin pagos no tienen una fecha de atraso
+                if (vencimiento == null) {
+
+                    fila.createCell(4)
+                            .setCellValue("Sin pagos");
+
+                    fila.createCell(5)
+                            .setCellValue("No aplica");
+
+                } else {
+
+                    fila.createCell(4)
+                            .setCellValue(vencimiento.format(formato));
+
+                    fila.createCell(5)
+                            .setCellValue(diasAtraso.doubleValue());
+                }
+            }
+
+            for (int i = 0; i < encabezados.length; i++) {
+                hoja.autoSizeColumn(i);
+            }
+
+            libro.write(response.getOutputStream());
+        }
     }
 }
