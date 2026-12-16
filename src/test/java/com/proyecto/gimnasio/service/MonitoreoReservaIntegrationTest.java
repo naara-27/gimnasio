@@ -18,8 +18,10 @@ import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Pago;
 import com.proyecto.gimnasio.model.Reservacion;
+import com.proyecto.gimnasio.model.TipoMembresia;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
+import com.proyecto.gimnasio.repository.PagoRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
 @SpringBootTest
@@ -36,7 +38,7 @@ class MonitoreoReservaIntegrationTest {
     private CancelacionReservaService cancelacionReservaService;
 
     @Autowired
-    private PagoService pagoService;
+    private PagoRepository pagoRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -55,8 +57,8 @@ class MonitoreoReservaIntegrationTest {
                 "Cliente Monitoreo", "92000001", "monitoreo.cliente@test.com", "CLIENTE");
 
         LocalDate hoy = LocalDate.now();
-        pagoService.registrar(new Pago(
-                cliente, hoy, new BigDecimal("25000.00"), hoy.plusDays(30)));
+        pagoRepository.save(new Pago(
+                cliente, TipoMembresia.MENSUAL, hoy, new BigDecimal("25000.00"), hoy.plusDays(30)));
 
         clase = new ClaseGimnasio();
         clase.setNombre("Clase Monitoreo");

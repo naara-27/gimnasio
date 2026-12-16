@@ -58,6 +58,12 @@
             Clientes Morosos
         </a>
 
+        <a sec:authorize="hasAnyRole('ADMIN', 'ENTRENADOR')"
+           th:href="@{/reportes/clases}"
+           class="text-white text-decoration-none">
+            Reporte de Clases
+        </a>
+
         <a sec:authorize="hasRole('CLIENTE')"
            th:href="@{/pagos/estado}"
            class="text-white text-decoration-none">

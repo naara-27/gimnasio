@@ -46,5 +46,16 @@ public interface ClaseGimnasioRepository extends JpaRepository<ClaseGimnasio, Lo
             @Param("horaInicio") LocalTime horaInicio,
             @Param("horaFinal") LocalTime horaFinal,
             @Param("claseId") Long claseId);
+
+    // Clases en un rango de fechas (ambas inclusive), ordenadas por fecha y hora de inicio
+    @Query("""
+            SELECT c
+            FROM ClaseGimnasio c
+            WHERE c.fecha BETWEEN :fechaInicial AND :fechaFinal
+            ORDER BY c.fecha ASC, c.horaInicio ASC
+            """)
+    List<ClaseGimnasio> buscarPorRangoFechas(
+            @Param("fechaInicial") LocalDate fechaInicial,
+            @Param("fechaFinal") LocalDate fechaFinal);
 }
 

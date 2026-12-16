@@ -33,27 +33,29 @@ public class SecurityConfig {
                                 .authorizeHttpRequests(auth -> auth
 
                                                 // Acceso público
-                                                .requestMatchers("/login", "/css/**", "/js/**", "/images/**")
+                                                .requestMatchers("/login", "/error", "/h2-console/**", "/recuperar-password",
+                                                                "/usuarios/recuperar-password", "/reset-password",
+                                                                "/usuarios/reset-password", "/css/**", "/js/**", "/images/**")
                                                 .permitAll()
 
                                                 // Módulo 5: Cancelación de clases (entrenador y administrador)
                                                 .requestMatchers("/clases/*/cancelar")
                                                 .hasAnyRole("ADMIN", "ENTRENADOR")
 
-                                                // Módulo 5: Monitoreo e historial de reservas (administrador y entrenador)
+                                                // Módulo 5: Monitoreo de reservas (administrador y entrenador)
                                                 .requestMatchers(
                                                                 "/monitoreo/reservas",
-                                                                "/monitoreo/reservas/**",
-                                                                "/reservas/historial")
+                                                                "/monitoreo/reservas/**")
                                                 .hasAnyRole("ADMIN", "ENTRENADOR")
 
                                                 // Módulo 5: Cancelación administrativa sin límite de 15 min
                                                 .requestMatchers("/admin/reservas/**")
                                                 .hasRole("ADMIN")
 
-                                                // Módulo 5: Reservas activas y cancelación del cliente
+                                                // Módulo 5: Reservas activas, historial propio del cliente y cancelación del cliente
                                                 .requestMatchers(
                                                                 "/reservas/activas",
+                                                                "/reservas/historial",
                                                                 "/reservas/*/cancelar-cliente")
                                                 .hasAnyRole("CLIENTE", "ADMIN", "ENTRENADOR")
 

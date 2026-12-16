@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,8 +20,10 @@ import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Pago;
 import com.proyecto.gimnasio.model.Reservacion;
+import com.proyecto.gimnasio.model.TipoMembresia;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
+import com.proyecto.gimnasio.repository.PagoRepository;
 import com.proyecto.gimnasio.repository.ReservacionRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
@@ -38,9 +41,6 @@ class CancelacionReservaIntegrationTest {
     private ClaseGimnasioService claseGimnasioService;
 
     @Autowired
-    private PagoService pagoService;
-
-    @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
@@ -48,6 +48,9 @@ class CancelacionReservaIntegrationTest {
 
     @Autowired
     private ReservacionRepository reservacionRepository;
+
+    @Autowired
+    private PagoRepository pagoRepository;
 
     private Usuario cliente;
     private Usuario entrenador;
@@ -127,7 +130,10 @@ class CancelacionReservaIntegrationTest {
 
     @Test
     void cancelarClaseCancelaAutomaticamenteSusReservasActivas() {
-        ClaseGimnasio clase = crearClase(LocalDateTime.now().plusHours(2), 5);
+        // Fecha claramente futura (mañana 10:00) para evitar que el cruce de
+        // medianoche en LocalTime haga que la clase se considere finalizada.
+        ClaseGimnasio clase = crearClase(
+                LocalDate.now().plusDays(1).atTime(LocalTime.of(10, 0)), 5);
         Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
 
         int canceladas = claseGimnasioService.cancelarClase(clase.getId());
@@ -164,8 +170,9 @@ class CancelacionReservaIntegrationTest {
 
     private void pagarMembresia(Usuario usuario) {
         LocalDate hoy = LocalDate.now();
-        pagoService.registrar(new Pago(
+        pagoRepository.save(new Pago(
                 usuario,
+                TipoMembresia.MENSUAL,
                 hoy,
                 new BigDecimal("25000.00"),
                 hoy.plusDays(30)));

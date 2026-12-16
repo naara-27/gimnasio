@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Vista para consultar el historial de reservaciones. Roles: ADMIN y ENTRENADOR. -->
+<!-- Vista para consultar el historial propio de reservaciones (activas y canceladas). Roles: CLIENTE, ADMIN y ENTRENADOR. -->
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="es">
 <head>
@@ -13,12 +13,12 @@
 
 <div th:replace="~{componentes/menu :: menu}"></div>
 
-<div class="container py-5" sec:authorize="hasAnyRole('ADMIN', 'ENTRENADOR')">
+<div class="container py-5" sec:authorize="hasAnyRole('CLIENTE', 'ADMIN', 'ENTRENADOR')">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="fw-bold mb-1">Historial de Reservas</h2>
-            <p class="text-muted mb-0">Registro general de reservas activas, canceladas y completadas</p>
+            <p class="text-muted mb-0">Tu historial de reservas activas y canceladas</p>
         </div>
         <a th:href="@{/monitoreo/reservas}" class="btn btn-outline-dark">Ir a Monitoreo</a>
     </div>

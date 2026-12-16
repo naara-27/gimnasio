@@ -20,8 +20,10 @@ import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Pago;
 import com.proyecto.gimnasio.model.Reservacion;
+import com.proyecto.gimnasio.model.TipoMembresia;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
+import com.proyecto.gimnasio.repository.PagoRepository;
 import com.proyecto.gimnasio.repository.ReservacionRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
@@ -33,9 +35,6 @@ class ReservacionServiceIntegrationTest {
     private ReservacionService service;
 
     @Autowired
-    private PagoService pagoService;
-
-    @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
@@ -43,6 +42,9 @@ class ReservacionServiceIntegrationTest {
 
     @Autowired
     private ReservacionRepository reservacionRepository;
+
+    @Autowired
+    private PagoRepository pagoRepository;
 
     private Usuario cliente;
     private Usuario entrenador;
@@ -202,8 +204,8 @@ class ReservacionServiceIntegrationTest {
 
     private void pagarMembresia(Usuario usuario) {
         LocalDate hoy = LocalDate.now();
-        pagoService.registrar(new Pago(
-                usuario,
+        pagoRepository.save(new Pago(
+                usuario, TipoMembresia.MENSUAL,
                 hoy,
                 new BigDecimal("25000.00"),
                 hoy.plusDays(30)));

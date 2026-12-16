@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "app.data.init.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Habilita o deshabilita la inicialización de datos de demostración al arrancar.",
+      "defaultValue": true
+    },
+    {
+      "name": "app.data.reset-demo",
+      "type": "java.lang.Boolean",
+      "description": "Restaura los estados de los datos de demostración al arrancar.",
+      "defaultValue": true
+    }
+  ]
+}

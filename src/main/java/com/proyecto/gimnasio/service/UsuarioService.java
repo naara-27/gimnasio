@@ -160,4 +160,17 @@ public class UsuarioService {
         repo.deleteById(id);
     }
 
+    @Transactional
+    public void actualizarPasswordPorEmail(String email, String nuevaPassword) {
+        if (nuevaPassword == null || nuevaPassword.isBlank()) {
+            throw new IllegalArgumentException("La nueva contraseña no puede estar vacía.");
+        }
+        Usuario usuario = buscarPorEmail(email);
+        if (usuario == null) {
+            throw new IllegalArgumentException("No existe un usuario registrado con ese correo.");
+        }
+        usuario.setPassword(passwordEncoder.encode(nuevaPassword));
+        repo.save(usuario);
+    }
+
 }

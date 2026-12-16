@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Reservacion;
+import com.proyecto.gimnasio.model.Usuario;
 
 public interface ReservacionRepository extends JpaRepository<Reservacion, Long> {
 
@@ -97,4 +98,23 @@ public interface ReservacionRepository extends JpaRepository<Reservacion, Long> 
             ORDER BY r.clase.fecha DESC, r.clase.horaInicio DESC
             """)
     List<Reservacion> buscarTodasOrdenadas();
+
+    // Cantidad de reservas canceladas de una clase (alineado a EstadoReserva.CANCELADA)
+    @Query("""
+            SELECT COUNT(r)
+            FROM Reservacion r
+            WHERE r.clase.id = :claseId
+            AND r.estado = com.proyecto.gimnasio.model.EstadoReserva.CANCELADA
+            """)
+    long contarCanceladasPorClase(@Param("claseId") Long claseId);
+
+    // Clientes con reserva activa en una clase (alineado a EstadoReserva.ACTIVA)
+    @Query("""
+            SELECT r.cliente
+            FROM Reservacion r
+            WHERE r.clase.id = :claseId
+            AND r.estado = com.proyecto.gimnasio.model.EstadoReserva.ACTIVA
+            ORDER BY r.cliente.nombre ASC
+            """)
+    List<Usuario> buscarMatriculadosPorClase(@Param("claseId") Long claseId);
 }

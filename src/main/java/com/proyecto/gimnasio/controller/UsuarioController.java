@@ -132,4 +132,57 @@ public class UsuarioController {
 
         return "usuarios/detalle";
     }
+
+    @GetMapping("/recuperar-password")
+    public String mostrarRecuperarPassword() {
+        return "recuperar-password";
+    }
+
+    @PostMapping("/recuperar-password")
+    public String procesarRecuperarPassword(@RequestParam String email, Model model, RedirectAttributes flash) {
+        try {
+            Usuario usuario = service.buscarPorEmail(email);
+            if (usuario == null) {
+                model.addAttribute("error", "No existe ningún usuario con ese correo electrónico.");
+                return "recuperar-password";
+            }
+            flash.addAttribute("email", email);
+            return "redirect:/usuarios/reset-password";
+        } catch (Exception e) {
+            model.addAttribute("error", "No se pudo procesar la solicitud: " + e.getMessage());
+            return "recuperar-password";
+        }
+    }
+
+    @GetMapping("/reset-password")
+    public String mostrarResetPassword(@RequestParam String email, Model model, RedirectAttributes flash) {
+        if (service.buscarPorEmail(email) == null) {
+            flash.addFlashAttribute("error", "El correo electrónico no está registrado en el sistema.");
+            return "redirect:/usuarios/recuperar-password";
+        }
+        model.addAttribute("email", email);
+        return "reset-password";
+    }
+
+    @PostMapping("/reset-password")
+    public String procesarResetPassword(@RequestParam String email,
+                                        @RequestParam String nuevaPassword,
+                                        @RequestParam String confirmarPassword,
+                                        Model model,
+                                        RedirectAttributes flash) {
+        if (!nuevaPassword.equals(confirmarPassword)) {
+            model.addAttribute("email", email);
+            model.addAttribute("error", "Las contraseñas no coinciden.");
+            return "reset-password";
+        }
+        try {
+            service.actualizarPasswordPorEmail(email, nuevaPassword);
+            flash.addFlashAttribute("mensaje", "Contraseña actualizada correctamente. Ya puedes iniciar sesión.");
+            return "redirect:/login";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("email", email);
+            model.addAttribute("error", e.getMessage());
+            return "reset-password";
+        }
+    }
 }

@@ -33,10 +33,12 @@ public class MonitoreoReservaController {
         return "reservas/activas";
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'ENTRENADOR')")
+    @PreAuthorize("hasAnyRole('CLIENTE', 'ADMIN', 'ENTRENADOR')")
     @GetMapping("/reservas/historial")
-    public String verHistorial(Model model) {
-        model.addAttribute("reservas", monitoreoReservaService.monitorearReservas(null, null));
+    public String verHistorial(Authentication authentication, Model model) {
+        Usuario cliente = obtenerCliente(authentication);
+        model.addAttribute("reservas", monitoreoReservaService.obtenerHistorialCliente(cliente.getId()));
+        model.addAttribute("cliente", cliente);
         return "reservas/historial";
     }
 
