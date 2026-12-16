@@ -64,7 +64,10 @@ class CancelacionReservaIntegrationTest {
 
     @Test
     void clienteCancelaAntesDelInicioYLiberaCupo() {
-        ClaseGimnasio clase = crearClase(LocalDateTime.now().plusHours(1), 5);
+        // Fecha claramente futura para evitar problemas de cruce de medianoche
+        // en la verificación de clase finalizada.
+        ClaseGimnasio clase = crearClase(
+                LocalDate.now().plusDays(1).atTime(LocalTime.of(10, 0)), 5);
         Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
 
         assertEquals(1L, reservacionService.contarOcupados(clase.getId()));
@@ -106,7 +109,10 @@ class CancelacionReservaIntegrationTest {
     void clienteNoPuedeCancelarReservaDeOtroCliente() {
         Usuario otro = crearUsuario("Otro Cliente", "91000003", "cancel.otro@test.com", "CLIENTE");
         pagarMembresia(otro);
-        ClaseGimnasio clase = crearClase(LocalDateTime.now().plusHours(1), 5);
+        // Fecha claramente futura para evitar problemas de cruce de medianoche
+        // en la verificación de clase finalizada.
+        ClaseGimnasio clase = crearClase(
+                LocalDate.now().plusDays(1).atTime(LocalTime.of(10, 0)), 5);
         Reservacion reservacion = reservacionService.reservar(otro.getId(), clase.getId());
 
         ReglaCancelacionException ex = assertThrows(

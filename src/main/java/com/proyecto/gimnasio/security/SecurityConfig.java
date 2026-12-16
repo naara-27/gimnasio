@@ -33,9 +33,8 @@ public class SecurityConfig {
                                 .authorizeHttpRequests(auth -> auth
 
                                                 // Acceso público
-                                                .requestMatchers("/login", "/error", "/h2-console/**", "/recuperar-password",
-                                                                "/usuarios/recuperar-password", "/reset-password",
-                                                                "/usuarios/reset-password", "/css/**", "/js/**", "/images/**")
+                                                .requestMatchers("/login", "/error", "/h2-console/**",
+                                                                "/css/**", "/js/**", "/images/**")
                                                 .permitAll()
 
                                                 // Módulo 5: Cancelación de clases (entrenador y administrador)
