@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: MonitoreoReservaService.java
+* Descripción: Gestiona las vistas de reservas activas, historial y monitoreo.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.service;
 
 import java.util.List;
@@ -11,6 +20,10 @@ import com.proyecto.gimnasio.model.Reservacion;
 import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 import com.proyecto.gimnasio.repository.ReservacionRepository;
 
+/**
+ * Gestiona las vistas de reservas activas del cliente, el historial propio del
+ * cliente y el monitoreo de reservas con filtros (para ADMIN y ENTRENADOR).
+ */
 @Service
 @Transactional(readOnly = true)
 public class MonitoreoReservaService {
@@ -25,24 +38,42 @@ public class MonitoreoReservaService {
         this.claseGimnasioRepository = claseGimnasioRepository;
     }
 
-    // Vista de reservas activas del cliente
+    /**
+     * Obtiene las reservas activas de un cliente.
+     * @param clienteId identificador del cliente
+     * @return lista de reservas activas del cliente
+     */
     public List<Reservacion> obtenerReservasActivasCliente(Long clienteId) {
         return reservacionRepository.buscarActivasPorCliente(clienteId);
     }
 
-    // Vista de historial del cliente
+    /**
+     * Obtiene el historial completo (activas y canceladas) de un cliente.
+     * @param clienteId identificador del cliente
+     * @return lista de reservas del cliente
+     */
     public List<Reservacion> obtenerHistorialCliente(Long clienteId) {
         return reservacionRepository.buscarHistorialPorCliente(clienteId);
     }
 
-    // Vista de monitoreo de reservas con filtros opcionales por clase y estado
+    /**
+     * Obtiene reservas con filtros opcionales por clase y estado para el
+     * monitoreo del gimnasio.
+     * @param claseId identificador opcional de la clase
+     * @param estado estado opcional de la reservación
+     * @return lista de reservas filtradas
+     */
     public List<Reservacion> monitorearReservas(Long claseId, String estado) {
         Long filtroClase = (claseId != null && claseId > 0) ? claseId : null;
         EstadoReserva filtroEstado = parsearEstado(estado);
         return reservacionRepository.buscarConFiltros(filtroClase, filtroEstado);
     }
 
-    // Lista de clases para poblar el selector de filtro en la vista de monitoreo
+    /**
+     * Lista todas las clases para poblar el selector de filtro en la vista de
+     * monitoreo.
+     * @return lista de clases
+     */
     public List<ClaseGimnasio> listarClasesParaFiltro() {
         return claseGimnasioRepository.findAll();
     }

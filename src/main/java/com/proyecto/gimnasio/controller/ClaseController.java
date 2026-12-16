@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: ClaseController.java
+* Descripción: Controla la gestión de clases del gimnasio.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.controller;
 
 import java.util.List;
@@ -22,6 +31,10 @@ import com.proyecto.gimnasio.service.ClaseGimnasioService;
 
 import jakarta.validation.Valid;
 
+/**
+ * Controla la gestión de clases del gimnasio: listado, creación, edición,
+ * cancelación (R9), consulta de detalles y eliminación.
+ */
 @Controller
 @RequestMapping("/clases")
 public class ClaseController {
@@ -37,7 +50,13 @@ public class ClaseController {
         this.clienteRepository = clienteRepository;
     }
 
-    // Listar y buscar clases. El entrenador solo ve sus propias clases.
+    /**
+     * Lista y busca clases. El entrenador solo ve sus propias clases.
+     * @param q texto opcional de búsqueda por nombre o tipo
+     * @param authentication usuario autenticado
+     * @param model datos de la vista
+     * @return vista de listado de clases
+     */
     @GetMapping
     public String listar(
             @RequestParam(required = false) String q,
@@ -63,7 +82,11 @@ public class ClaseController {
         return "clases/lista";
     }
 
-    // Mostrar formulario para crear una clase
+    /**
+     * Muestra el formulario para crear una clase.
+     * @param model datos de la vista
+     * @return formulario de clase
+     */
     @GetMapping("/nuevo")
     public String nuevo(Model model) {
 
@@ -74,7 +97,15 @@ public class ClaseController {
         return "clases/formulario";
     }
 
-    // Guardar una clase nueva
+    /**
+     * Guarda una clase nueva.
+     * @param clase datos de la clase
+     * @param errores errores de validación del formulario
+     * @param entrenadorId identificador del entrenador (opcional)
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return formulario o redirección al listado
+     */
     @PostMapping("/guardar")
     public String guardar(
             @Valid @ModelAttribute("clase") ClaseGimnasio clase,
@@ -111,7 +142,13 @@ public class ClaseController {
         }
     }
 
-    // Mostrar formulario para editar
+    /**
+     * Muestra el formulario para editar una clase.
+     * @param id identificador de la clase
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return formulario de clase o redirección al listado
+     */
     @GetMapping("/{id}/editar")
     public String editar(
             @PathVariable Long id,
@@ -131,7 +168,16 @@ public class ClaseController {
         }
     }
 
-    // Actualizar una clase
+    /**
+     * Actualiza una clase existente.
+     * @param id identificador de la clase
+     * @param datos nuevos datos de la clase
+     * @param errores errores de validación del formulario
+     * @param entrenadorId identificador del entrenador (opcional)
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return formulario de clase o redirección al listado
+     */
     @PostMapping("/{id}/actualizar")
     public String actualizar(
             @PathVariable Long id,
@@ -179,7 +225,14 @@ public class ClaseController {
         }
     }
 
-    // Cancelar una clase sin borrar su historial y cancelar reservas activas (R9)
+    /**
+     * Cancela una clase y sus reservas activas (R9). Un entrenador solo puede
+     * cancelar sus propias clases.
+     * @param id identificador de la clase
+     * @param authentication usuario autenticado
+     * @param flash mensajes de resultado
+     * @return redirección al listado de clases
+     */
     @PostMapping("/{id}/cancelar")
     public String cancelar(
             @PathVariable Long id,
@@ -215,7 +268,15 @@ public class ClaseController {
         return "redirect:/clases";
     }
 
-    // Consultar detalles de una clase
+    /**
+     * Consulta los detalles de una clase. Un entrenador solo puede consultar
+     * sus propias clases.
+     * @param id identificador de la clase
+     * @param authentication usuario autenticado
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return vista de detalle de clase o redirección al listado
+     */
     @GetMapping("/{id}")
     public String detalle(
             @PathVariable Long id,
@@ -247,7 +308,12 @@ public class ClaseController {
         }
     }
 
-    // Eliminar una clase
+    /**
+     * Elimina una clase.
+     * @param id identificador de la clase
+     * @param flash mensajes de resultado
+     * @return redirección al listado de clases
+     */
     @PostMapping("/{id}/eliminar")
     public String eliminar(
             @PathVariable Long id,

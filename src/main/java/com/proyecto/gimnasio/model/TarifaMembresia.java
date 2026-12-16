@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: TarifaMembresia.java
+* Descripción: Representa la tarifa asignada a cada tipo de membresía.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.model;
 
 import java.math.BigDecimal;

@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: UsuarioController.java
+* Descripción: Controla la gestión de usuarios del sistema.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.controller;
 
 import com.proyecto.gimnasio.model.Usuario;
@@ -13,6 +22,11 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+/**
+ * Controla la gestión de usuarios del sistema: listado, creación, edición,
+ * eliminación y consulta de detalle, con validación de ownership para que un
+ * cliente no-admin no acceda a datos de otros usuarios.
+ */
 @Controller
 @RequestMapping("/usuarios")
 public class UsuarioController {
@@ -23,6 +37,12 @@ public class UsuarioController {
         this.service = service;
     }
 
+    /**
+     * Lista usuarios, con búsqueda opcional por nombre o cédula.
+     * @param q texto opcional de búsqueda
+     * @param model datos de la vista
+     * @return vista de listado de usuarios
+     */
     @GetMapping
     public String listar(@RequestParam(required = false) String q, Model model) {
         model.addAttribute("usuarios", service.buscar(q));
@@ -30,6 +50,11 @@ public class UsuarioController {
         return "usuarios/lista";
     }
 
+    /**
+     * Muestra el formulario para crear un usuario.
+     * @param model datos de la vista
+     * @return formulario de usuario
+     */
     @GetMapping("/nuevo")
     public String nuevo(Model model) {
         model.addAttribute("cliente", new Usuario());
@@ -37,6 +62,14 @@ public class UsuarioController {
         return "usuarios/formulario";
     }
 
+    /**
+     * Crea un nuevo usuario.
+     * @param cliente datos del usuario a crear
+     * @param errores errores de validación del formulario
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return formulario o redirección al listado
+     */
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("cliente") Usuario cliente,
             BindingResult errores, Model model, RedirectAttributes flash) {
@@ -57,6 +90,12 @@ public class UsuarioController {
         }
     }
 
+    /**
+     * Muestra el formulario para editar un usuario.
+     * @param id identificador del usuario
+     * @param model datos de la vista
+     * @return formulario de usuario
+     */
     @GetMapping("/{id}/editar")
     public String editar(@PathVariable Long id, Model model) {
         Usuario c = service.buscarPorId(id);
@@ -66,6 +105,15 @@ public class UsuarioController {
         return "usuarios/formulario";
     }
 
+    /**
+     * Actualiza un usuario existente.
+     * @param id identificador del usuario
+     * @param cliente datos actualizados del usuario
+     * @param errores errores de validación del formulario
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return formulario o redirección al listado
+     */
     @PostMapping("/{id}/actualizar")
     public String actualizar(@PathVariable Long id,
             @Valid @ModelAttribute("cliente") Usuario cliente,
@@ -87,6 +135,13 @@ public class UsuarioController {
         }
     }
 
+    /**
+     * Elimina un usuario.
+     * @param id identificador del usuario
+     * @param flash mensajes de resultado
+     * @param principal usuario autenticado
+     * @return redirección al listado de usuarios
+     */
     @PostMapping("/{id}/eliminar")
     public String eliminar(@PathVariable Long id,
             RedirectAttributes flash,
@@ -102,6 +157,15 @@ public class UsuarioController {
         return "redirect:/usuarios";
     }
 
+    /**
+     * Consulta el detalle de un usuario. Un cliente no-admin solo puede ver su
+     * propio detalle.
+     * @param id identificador del usuario
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @param authentication usuario autenticado
+     * @return vista de detalle o redirección
+     */
     @GetMapping("/{id}")
     public String detalle(@PathVariable Long id,
             Model model,
@@ -133,11 +197,22 @@ public class UsuarioController {
         return "usuarios/detalle";
     }
 
+    /**
+     * Muestra la vista de recuperación de contraseña.
+     * @return vista de recuperar-password
+     */
     @GetMapping("/recuperar-password")
     public String mostrarRecuperarPassword() {
         return "recuperar-password";
     }
 
+    /**
+     * Procesa la solicitud de recuperación de contraseña por correo.
+     * @param email correo del usuario
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return vista de recuperar-password o redirección a reset-password
+     */
     @PostMapping("/recuperar-password")
     public String procesarRecuperarPassword(@RequestParam String email, Model model, RedirectAttributes flash) {
         try {
@@ -154,6 +229,13 @@ public class UsuarioController {
         }
     }
 
+    /**
+     * Muestra la vista de restablecimiento de contraseña.
+     * @param email correo del usuario
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return vista de reset-password o redirección a recuperar-password
+     */
     @GetMapping("/reset-password")
     public String mostrarResetPassword(@RequestParam String email, Model model, RedirectAttributes flash) {
         if (service.buscarPorEmail(email) == null) {
@@ -164,6 +246,15 @@ public class UsuarioController {
         return "reset-password";
     }
 
+    /**
+     * Restablece la contraseña de un usuario.
+     * @param email correo del usuario
+     * @param nuevaPassword nueva contraseña
+     * @param confirmarPassword confirmación de la nueva contraseña
+     * @param model datos de la vista
+     * @param flash mensajes de resultado
+     * @return vista de reset-password o redirección al login
+     */
     @PostMapping("/reset-password")
     public String procesarResetPassword(@RequestParam String email,
                                         @RequestParam String nuevaPassword,

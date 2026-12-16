@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: PerfilController.java
+* Descripción: Controla el perfil del usuario autenticado.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.controller;
 
 import com.proyecto.gimnasio.model.Usuario;
@@ -9,6 +18,10 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+/**
+ * Controla el perfil del usuario autenticado: consulta y actualización de sus
+ * propios datos, con validación de ownership para evitar editar perfiles ajenos.
+ */
 @Controller
 public class PerfilController {
 
@@ -18,6 +31,12 @@ public class PerfilController {
         this.service = service;
     }
 
+    /**
+     * Muestra el perfil del usuario autenticado.
+     * @param authentication usuario autenticado
+     * @param model datos de la vista
+     * @return vista de perfil
+     */
     @GetMapping({ "/perfil", "/usuarios/perfil" })
     public String perfil(Authentication authentication, Model model) {
         String email = authentication.getName();
@@ -26,6 +45,16 @@ public class PerfilController {
         return "usuarios/perfil";
     }
 
+    /**
+     * Actualiza el perfil del usuario autenticado.
+     * @param cliente datos del cliente a actualizar
+     * @param nuevaPassword nueva contraseña (opcional)
+     * @param confirmPassword confirmación de la nueva contraseña
+     * @param authentication usuario autenticado
+     * @param errores errores de validación del formulario
+     * @param flash mensajes de resultado
+     * @return vista de perfil o redirección al perfil
+     */
     @PostMapping({ "/perfil/actualizar", "/usuarios/perfil/actualizar" })
     public String actualizarPerfil(@ModelAttribute("cliente") Usuario cliente,
             @RequestParam(required = false) String nuevaPassword,

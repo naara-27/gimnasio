@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: UsuarioService.java
+* Descripción: Gestiona los usuarios del sistema.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.service;
 
 import java.util.List;
@@ -9,6 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
+/**
+ * Gestiona los usuarios del sistema: listado, búsqueda, creación,
+ * actualización, eliminación y actualización de contraseña por correo.
+ */
 @Service
 public class UsuarioService {
 
@@ -20,10 +33,19 @@ public class UsuarioService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * Lista todos los usuarios del sistema.
+     * @return lista de usuarios
+     */
     public List<Usuario> listar() {
         return repo.findAll();
     }
 
+    /**
+     * Busca usuarios por nombre o cédula.
+     * @param q texto de búsqueda (nombre o cédula)
+     * @return lista de usuarios coincidentes, o todos si q está vacío
+     */
     public List<Usuario> buscar(String q) {
         if (q == null || q.isBlank()) {
             return repo.findAll();
@@ -31,19 +53,42 @@ public class UsuarioService {
         return repo.findByNombreContainingIgnoreCaseOrCedulaContainingIgnoreCase(q, q);
     }
 
+    /**
+     * Busca un usuario por su identificador.
+     * @param id identificador del usuario
+     * @return usuario encontrado, o null si no existe
+     */
     public Usuario buscarPorId(Long id) {
         return repo.findById(id).orElse(null);
     }
 
+    /**
+     * Verifica si ya existe un usuario con ese correo.
+     * @param email correo a verificar
+     * @return true si el correo ya está registrado
+     */
     public boolean existeEmail(String email) {
         return repo.existsByEmail(email);
     }
 
+    /**
+     * Busca un usuario por su correo electrónico.
+     * @param email correo del usuario
+     * @return usuario encontrado
+     * @throws IllegalArgumentException si el correo no existe
+     */
     public Usuario buscarPorEmail(String email) {
         return repo.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("El cliente con email " + email + " no existe."));
     }
 
+    /**
+     * Actualiza el perfil de un cliente (datos y opcionalmente contraseña).
+     * @param clienteForm datos del cliente a actualizar
+     * @param nuevaPassword nueva contraseña (opcional)
+     * @return usuario actualizado
+     * @throws IllegalArgumentException si el cliente no existe o los datos son inválidos
+     */
     @Transactional
     public Usuario actualizarPerfilCliente(Usuario clienteForm, String nuevaPassword) {
 
@@ -90,6 +135,12 @@ public class UsuarioService {
         return repo.save(existente);
     }
 
+    /**
+     * Crea un nuevo usuario en el sistema.
+     * @param cliente datos del usuario a crear
+     * @return usuario creado
+     * @throws IllegalArgumentException si la cédula, el correo o la contraseña son inválidos
+     */
     @Transactional
     public Usuario crear(Usuario cliente) {
 
@@ -110,6 +161,13 @@ public class UsuarioService {
         return repo.save(cliente);
     }
 
+    /**
+     * Actualiza los datos de un usuario existente.
+     * @param id identificador del usuario
+     * @param datos nuevos datos del usuario
+     * @return usuario actualizado
+     * @throws IllegalArgumentException si el usuario no existe o los datos son inválidos
+     */
     @Transactional
     public Usuario actualizar(Long id, Usuario datos) {
 
@@ -143,6 +201,12 @@ public class UsuarioService {
         return repo.save(existente);
     }
 
+    /**
+     * Elimina un usuario por su identificador.
+     * @param id identificador del usuario
+     * @param emailActual correo del usuario que solicita la eliminación
+     * @throws IllegalArgumentException si el usuario no existe o es el propio admin
+     */
     @Transactional
     public void eliminar(Long id, String emailActual) {
 
@@ -160,6 +224,12 @@ public class UsuarioService {
         repo.deleteById(id);
     }
 
+    /**
+     * Actualiza la contraseña de un usuario por su correo electrónico.
+     * @param email correo del usuario
+     * @param nuevaPassword nueva contraseña
+     * @throws IllegalArgumentException si la contraseña está vacía o el usuario no existe
+     */
     @Transactional
     public void actualizarPasswordPorEmail(String email, String nuevaPassword) {
         if (nuevaPassword == null || nuevaPassword.isBlank()) {

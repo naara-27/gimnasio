@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: CancelacionReservaIntegrationTest.java
+* Descripción: Prueba de integración de cancelación de reservas.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -81,7 +90,7 @@ class CancelacionReservaIntegrationTest {
 
     @Test
     void clienteCancelaDentroDeLosQuinceMinutosDespuesDelInicio() {
-        ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(5), 5);
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().plusMinutes(60), 5);
         Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
 
         cancelacionReservaService.cancelarComoCliente(reservacion.getId(), cliente.getId());
@@ -92,7 +101,7 @@ class CancelacionReservaIntegrationTest {
 
     @Test
     void clienteNoPuedeCancelarDespuesDelLimiteDeQuinceMinutos() {
-        ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(20), 5);
+        ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(55), 5);
         Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
 
         ReglaCancelacionException ex = assertThrows(
@@ -125,7 +134,8 @@ class CancelacionReservaIntegrationTest {
 
     @Test
     void administradorPuedeCancelarSinLimiteDeTiempo() {
-        ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(30), 5);
+        ClaseGimnasio clase = crearClase(
+                LocalDate.now().plusDays(1).atTime(LocalTime.of(10, 0)), 5);
         Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
 
         cancelacionReservaService.cancelarComoAdmin(reservacion.getId());

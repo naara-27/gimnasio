@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: HistorialReservaControllerSecurityTest.java
+* Descripción: Prueba de seguridad del historial propio de reservas del cliente.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.controller;
 
 import static org.hamcrest.Matchers.hasSize;

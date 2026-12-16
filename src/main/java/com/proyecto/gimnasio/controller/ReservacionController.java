@@ -1,3 +1,12 @@
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Archivo: ReservacionController.java
+* Descripción: Controla la matrícula y consulta de reservaciones.
+* Fecha: 15/12/2026
+*/
 
 package com.proyecto.gimnasio.controller;
 
@@ -23,6 +32,10 @@ import com.proyecto.gimnasio.service.CancelacionReservaService;
 import com.proyecto.gimnasio.service.PagoService;
 import com.proyecto.gimnasio.service.ReservacionService;
 
+/**
+ * Controla la matrícula y consulta de reservaciones: listado, clases
+ * disponibles, reserva y cancelación (R7 y R8).
+ */
 @Controller
 public class ReservacionController {
 
@@ -46,14 +59,23 @@ public class ReservacionController {
         this.claseRepository = claseRepository;
     }
 
-    // Lista todas las reservaciones (administrador)
+    /**
+     * Lista todas las reservaciones (solo administrador).
+     * @param model datos de la vista
+     * @return vista de listado de reservaciones
+     */
     @GetMapping("/reservaciones")
     public String listar(Model model) {
         model.addAttribute("reservaciones", service.listar());
         return "reservaciones/lista";
     }
 
-    // Lista únicamente las reservaciones del usuario autenticado
+    /**
+     * Lista únicamente las reservaciones del usuario autenticado.
+     * @param authentication usuario autenticado
+     * @param model datos de la vista
+     * @return vista de listado de reservaciones propias
+     */
     @GetMapping("/reservaciones/mis-reservaciones")
     public String misReservaciones(
             Authentication authentication, Model model) {
@@ -68,7 +90,13 @@ public class ReservacionController {
         return "reservaciones/lista";
     }
 
-    // Muestra las clases disponibles para reservar
+    /**
+     * Muestra las clases disponibles para reservar, separando las que ya no
+     * se pueden reservar (finalizadas o canceladas) para demostrar C4.
+     * @param authentication usuario autenticado
+     * @param model datos de la vista
+     * @return vista de oferta de clases
+     */
     @GetMapping("/reservaciones/nueva")
     public String nueva(Authentication authentication, Model model) {
 
@@ -117,7 +145,14 @@ public class ReservacionController {
         return "reservaciones/nueva";
     }
 
-    // Reserva una clase utilizando el cliente que inició sesión
+    /**
+     * Reserva una clase para el usuario autenticado, aplicando las reglas
+     * R1 a R5 en la capa de servicio.
+     * @param claseId identificador de la clase a reservar
+     * @param authentication usuario autenticado
+     * @param flash mensajes de resultado
+     * @return redirección a las reservas propias
+     */
     @PostMapping("/reservaciones/guardar")
     public String reservar(
             @RequestParam Long claseId,
@@ -141,7 +176,14 @@ public class ReservacionController {
         return "redirect:/reservaciones/mis-reservaciones";
     }
 
-    // Cancela una reservación
+    /**
+     * Cancela una reservación. El administrador aplica R8 (sin límite de
+     * tiempo); el cliente aplica R7 (hasta 15 minutos después del inicio).
+     * @param id identificador de la reservación
+     * @param authentication usuario autenticado
+     * @param flash mensajes de resultado
+     * @return redirección a las reservas propias o al listado de administrador
+     */
     @PostMapping("/reservaciones/{id}/cancelar")
     public String cancelar(
             @PathVariable Long id,
