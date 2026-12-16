@@ -17,8 +17,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-import jakarta.servlet.http.HttpServletResponse;
-
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Font;
@@ -38,10 +36,13 @@ import com.lowagie.text.pdf.PdfWriter;
 import com.proyecto.gimnasio.model.ReporteClaseResultado;
 import com.proyecto.gimnasio.service.ReporteClaseService;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 /**
  * Muestra en pantalla el Reporte 1 de clases por rango de fechas y permite
  * exportarlo a Excel y PDF. Solo accesible para {@code ADMIN} y
- * {@code ENTRENADOR} a través de {@code SecurityConfig} (ruta {@code /reportes/**}).
+ * {@code ENTRENADOR} a través de {@code SecurityConfig} (ruta
+ * {@code /reportes/**}).
  * Ambos formatos se generan a partir de {@link ReporteClaseService#generar},
  * sin lanzar una segunda consulta.
  */
@@ -61,9 +62,10 @@ public class ReporteClaseController {
      * Muestra el formulario del reporte o la tabla de resultados.
      *
      * @param fechaInicial fecha inicial del filtro (opcional)
-     * @param fechaFinal fecha final del filtro (opcional)
-     * @param error mensaje de validación opcional (viene de las exportaciones)
-     * @param model datos de la vista
+     * @param fechaFinal   fecha final del filtro (opcional)
+     * @param error        mensaje de validación opcional (viene de las
+     *                     exportaciones)
+     * @param model        datos de la vista
      * @return vista de reportes/clases
      */
     @GetMapping("/clases")
@@ -99,8 +101,7 @@ public class ReporteClaseController {
         }
 
         try {
-            List<ReporteClaseResultado> resumen =
-                    reporteService.generar(fechaInicial, fechaFinal);
+            List<ReporteClaseResultado> resumen = reporteService.generar(fechaInicial, fechaFinal);
             model.addAttribute("resumen", resumen);
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
@@ -114,8 +115,8 @@ public class ReporteClaseController {
      * Exporta el Reporte 1 a Excel.
      *
      * @param fechaInicial fecha inicial del filtro
-     * @param fechaFinal fecha final del filtro
-     * @param response respuesta HTTP para descargar el archivo
+     * @param fechaFinal   fecha final del filtro
+     * @param response     respuesta HTTP para descargar el archivo
      * @throws IOException si ocurre un error al generar el archivo
      */
     @GetMapping("/clases/excel")
@@ -231,8 +232,8 @@ public class ReporteClaseController {
      * Exporta el Reporte 1 a PDF.
      *
      * @param fechaInicial fecha inicial del filtro
-     * @param fechaFinal fecha final del filtro
-     * @param response respuesta HTTP para descargar el archivo
+     * @param fechaFinal   fecha final del filtro
+     * @param response     respuesta HTTP para descargar el archivo
      * @throws IOException si ocurre un error al generar el archivo
      */
     @GetMapping("/clases/pdf")
@@ -284,14 +285,14 @@ public class ReporteClaseController {
 
                 documento.add(new Paragraph(
                         "Clase: " + clase.nombre()
-                        + " | Tipo: " + clase.tipo()
-                        + " | Entrenador: " + (clase.entrenador() != null ? clase.entrenador() : "")
-                        + " | Fecha: " + clase.fecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                        + " | Hora: " + clase.horaInicio()
-                        + " | Cupo máximo: " + (clase.cupoMaximo() != null ? clase.cupoMaximo() : 0)));
+                                + " | Tipo: " + clase.tipo()
+                                + " | Entrenador: " + (clase.entrenador() != null ? clase.entrenador() : "")
+                                + " | Fecha: " + clase.fecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                                + " | Hora: " + clase.horaInicio()
+                                + " | Cupo máximo: " + (clase.cupoMaximo() != null ? clase.cupoMaximo() : 0)));
                 documento.add(new Paragraph(
                         "Matriculados: " + clase.cantidadMatriculados()
-                        + " | Cancelaciones: " + clase.cantidadCancelaciones()));
+                                + " | Cancelaciones: " + clase.cantidadCancelaciones()));
 
                 if (clase.matriculados().isEmpty()) {
                     documento.add(new Paragraph("  Clase sin matriculados."));

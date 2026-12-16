@@ -146,13 +146,24 @@ public class ReservacionService {
         return Math.max(0, cupoMaximo - ocupados);
     }
 
-    // Verificar si una clase ya finalizó según su fecha y hora de finalización
+    // Verificar si una clase ya finalizó según su fecha y hora de finalización.
+    // Si la hora de finalización es anterior a la de inicio, la clase cruza
+    // medianoche y su finalización ocurre al día siguiente.
     public boolean estaFinalizada(ClaseGimnasio clase) {
         if (clase.getFecha() == null || clase.getHoraInicio() == null) {
             return true;
         }
 
         LocalDateTime fin = LocalDateTime.of(clase.getFecha(), horaFinalizacion(clase));
+
+        // Corrección de cruce de medianoche: si la clase termina después de
+        // medianoche (hora de finalización menor que la de inicio), la
+        // finalización se sitúa al día siguiente.
+        if (clase.getHoraFinalizacion() != null
+                && clase.getHoraFinalizacion().isBefore(clase.getHoraInicio())) {
+            fin = fin.plusDays(1);
+        }
+
         return !LocalDateTime.now().isBefore(fin);
     }
 

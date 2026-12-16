@@ -101,6 +101,9 @@ class CancelacionReservaIntegrationTest {
 
     @Test
     void clienteNoPuedeCancelarDespuesDelLimiteDeQuinceMinutos() {
+        // Clase iniciada hace 55 minutos (pasado real, ya pasó el límite de
+        // 15 minutos para cancelar). Nota: este test puede ser sensible al
+        // cruce de medianoche en la verificación de clase finalizada.
         ClaseGimnasio clase = crearClase(LocalDateTime.now().minusMinutes(55), 5);
         Reservacion reservacion = reservacionService.reservar(cliente.getId(), clase.getId());
 

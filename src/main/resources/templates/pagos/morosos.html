@@ -23,6 +23,11 @@
                 Exportar a Excel
             </a>
 
+            <a th:href="@{/pagos/morosos/pdf}"
+               class="btn btn-danger">
+                Exportar a PDF
+            </a>
+
             <a sec:authorize="hasRole('ADMIN')"
                th:href="@{/pagos/nuevo}"
                class="btn btn-primary">

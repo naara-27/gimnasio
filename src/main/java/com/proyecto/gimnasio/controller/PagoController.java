@@ -30,6 +30,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.lowagie.text.Document;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
 import com.proyecto.gimnasio.model.Pago;
 import com.proyecto.gimnasio.model.Usuario;
 import com.proyecto.gimnasio.service.PagoService;
@@ -319,6 +323,83 @@ public class PagoController {
             }
 
             libro.write(response.getOutputStream());
+        }
+    }
+
+    /**
+     * Exporta el reporte de clientes morosos a PDF.
+     *
+     * @param response respuesta HTTP para descargar el archivo
+     * @throws IOException si ocurre un error al generar el archivo
+     */
+    @GetMapping("/morosos/pdf")
+    public void exportarMorososPdf(HttpServletResponse response) throws IOException {
+
+        LocalDate fechaReporte = LocalDate.now();
+
+        // Utiliza los mismos criterios que el reporte en pantalla y Excel
+        List<Map<String, Object>> reporte =
+                service.generarReporteMorosos(fechaReporte);
+
+        response.setContentType("application/pdf");
+        response.setHeader(
+                "Content-Disposition",
+                "attachment; filename=Reporte_Morosos_" + fechaReporte + ".pdf");
+
+        try (Document documento = new Document()) {
+
+            PdfWriter.getInstance(documento, response.getOutputStream());
+
+            documento.open();
+
+            DateTimeFormatter formato =
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+            documento.add(new Paragraph("Reporte de Clientes Morosos"));
+            documento.add(new Paragraph("Fecha del reporte: "
+                    + fechaReporte.format(formato)));
+            documento.add(new Paragraph("Total de clientes morosos: "
+                    + reporte.size()));
+            documento.add(new Paragraph(" "));
+
+            PdfPTable tabla = new PdfPTable(7);
+            tabla.setWidthPercentage(100);
+
+            String[] encabezados = {
+                    "ID", "Cédula", "Nombre", "Email", "Teléfono",
+                    "Fecha de vencimiento", "Días de atraso"
+            };
+
+            for (String encabezado : encabezados) {
+                tabla.addCell(encabezado);
+            }
+
+            for (Map<String, Object> cliente : reporte) {
+
+                tabla.addCell(cliente.get("id") != null
+                        ? cliente.get("id").toString() : "");
+                tabla.addCell(cliente.get("cedula") != null
+                        ? cliente.get("cedula").toString() : "");
+                tabla.addCell(cliente.get("nombre") != null
+                        ? cliente.get("nombre").toString() : "");
+                tabla.addCell(cliente.get("email") != null
+                        ? cliente.get("email").toString() : "");
+                tabla.addCell(cliente.get("telefono") != null
+                        ? cliente.get("telefono").toString() : "");
+
+                Object vencimiento = cliente.get("fechaVencimiento");
+                tabla.addCell(vencimiento != null
+                        ? ((LocalDate) vencimiento).format(formato)
+                        : "Sin pagos");
+
+                Object diasAtraso = cliente.get("diasAtraso");
+                tabla.addCell(diasAtraso != null
+                        ? diasAtraso.toString() : "No aplica");
+            }
+
+            documento.add(tabla);
+
+            documento.close();
         }
     }
 }
