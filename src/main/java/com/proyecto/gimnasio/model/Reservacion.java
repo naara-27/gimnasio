@@ -1,8 +1,9 @@
+
 /*
 * Universidad Central
 * Curso: Programación de Lenguajes de Cuarta Generación
 * Proyecto: Sistema de Reserva de Clases de Gimnasio
-* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
 * Archivo: Reservacion.java
 * Descripción: Entidad que representa una reservación de una clase por un cliente.
 * Fecha: 15/12/2026
@@ -26,6 +27,10 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Entidad que representa la reservación de una clase por parte de un
+ * cliente, incluyendo su estado, fecha de registro y clase asociada.
+ */
 @Entity
 @Table(name = "reservaciones")
 public class Reservacion {
@@ -57,6 +62,7 @@ public class Reservacion {
     public Reservacion() {
     }
 
+    // Asignar la fecha de registro y normalizar el nombre de la clase antes de guardar.
     @PrePersist
     public void antesDeGuardar() {
         if (fechaReservacion == null) {

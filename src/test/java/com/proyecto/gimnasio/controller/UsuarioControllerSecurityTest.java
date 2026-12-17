@@ -1,25 +1,40 @@
+
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
+* Archivo: UsuarioControllerSecurityTest.java
+* Descripción: Prueba de seguridad y control de acceso a la gestión de usuarios.
+* Fecha: 15/12/2026
+*/
 package com.proyecto.gimnasio.controller;
 
-import com.proyecto.gimnasio.model.Usuario;
-import com.proyecto.gimnasio.service.UsuarioService;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.proyecto.gimnasio.model.Usuario;
+import com.proyecto.gimnasio.service.UsuarioService;
+
+/**
+ * Clase de pruebas que verifica los permisos de acceso a la gestión
+ * de usuarios, las restricciones de seguridad y las redirecciones
+ * correspondientes a cada rol del sistema.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class UsuarioControllerSecurityTest {

@@ -3,7 +3,7 @@
 * Universidad Central
 * Curso: Programación de Lenguajes de Cuarta Generación
 * Proyecto: Sistema de Reserva de Clases de Gimnasio
-* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
 * Archivo: ClaseGimnasioRepository.java
 * Descripción: Acceso a datos de clases de gimnasio.
 * Fecha: 15/12/2026
@@ -21,6 +21,11 @@ import org.springframework.data.repository.query.Param;
 
 import com.proyecto.gimnasio.model.ClaseGimnasio;
 
+/**
+ * Repositorio encargado del acceso a los datos de las clases del gimnasio.
+ * Permite realizar búsquedas por nombre, tipo, entrenador y rango de fechas,
+ * además de verificar cruces de horario.
+ */
 public interface ClaseGimnasioRepository extends JpaRepository<ClaseGimnasio, Long> {
 
     List<ClaseGimnasio> findByNombreContainingIgnoreCaseOrTipoContainingIgnoreCase(
@@ -40,6 +45,7 @@ public interface ClaseGimnasioRepository extends JpaRepository<ClaseGimnasio, Lo
             @Param("entrenadorId") Long entrenadorId,
             @Param("q") String q);
 
+    // Detectar cruces de horario para evitar asignaciones simultáneas al entrenador
     @Query("""
         SELECT COUNT(c)
         FROM ClaseGimnasio c
@@ -67,4 +73,3 @@ public interface ClaseGimnasioRepository extends JpaRepository<ClaseGimnasio, Lo
             @Param("fechaInicial") LocalDate fechaInicial,
             @Param("fechaFinal") LocalDate fechaFinal);
 }
-

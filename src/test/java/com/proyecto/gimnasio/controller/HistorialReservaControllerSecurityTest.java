@@ -1,19 +1,31 @@
+
 /*
 * Universidad Central
 * Curso: Programación de Lenguajes de Cuarta Generación
 * Proyecto: Sistema de Reserva de Clases de Gimnasio
-* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
 * Archivo: HistorialReservaControllerSecurityTest.java
 * Descripción: Prueba de seguridad del historial propio de reservas del cliente.
 * Fecha: 15/12/2026
 */
 package com.proyecto.gimnasio.controller;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import static org.hamcrest.Matchers.hasSize;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.proyecto.gimnasio.model.ClaseGimnasio;
 import com.proyecto.gimnasio.model.EstadoReserva;
@@ -23,18 +35,11 @@ import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 import com.proyecto.gimnasio.repository.ReservacionRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
-
+/**
+ * Clase de pruebas que verifica la seguridad del historial de reservaciones,
+ * el acceso de los usuarios autenticados según su rol y la restricción
+ * del historial del cliente a sus propias reservaciones.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

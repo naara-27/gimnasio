@@ -1,11 +1,20 @@
-package com.proyecto.gimnasio.config;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+/*
+* Universidad Central
+* Curso: Programación de Lenguajes de Cuarta Generación
+* Proyecto: Sistema de Reserva de Clases de Gimnasio
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
+* Archivo: DataInitializerSeedTest.java
+* Descripción: Prueba de inicialización de datos y escenarios de demostración.
+* Fecha: 15/12/2026
+*/
+package com.proyecto.gimnasio.config;
 
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +25,11 @@ import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 import com.proyecto.gimnasio.repository.ReservacionRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
+/**
+ * Clase de pruebas que verifica la inicialización de usuarios, clases
+ * y reservaciones necesarios para los escenarios de demostración C1 a C8.
+ * Utiliza una base de datos H2 en memoria.
+ */
 @SpringBootTest(properties = {
         "app.data.init.enabled=true",
         "spring.datasource.url=jdbc:h2:mem:seed-test;DB_CLOSE_DELAY=-1",

@@ -1,8 +1,9 @@
+
 /*
 * Universidad Central
 * Curso: Programación de Lenguajes de Cuarta Generación
 * Proyecto: Sistema de Reserva de Clases de Gimnasio
-* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
 * Archivo: ClaseGimnasio.java
 * Descripción: Entidad que representa una clase de gimnasio con su horario y cupo.
 * Fecha: 15/12/2026
@@ -34,6 +35,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Entidad que representa una clase del gimnasio, incluyendo su horario,
+ * entrenador asignado, cupo máximo, estado y reservaciones asociadas.
+ */
 @Entity
 @Table(name = "clases")
 public class ClaseGimnasio {

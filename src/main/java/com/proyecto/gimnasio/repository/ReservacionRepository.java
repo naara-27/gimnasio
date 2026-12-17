@@ -1,8 +1,9 @@
+
 /*
 * Universidad Central
 * Curso: Programación de Lenguajes de Cuarta Generación
 * Proyecto: Sistema de Reserva de Clases de Gimnasio
-* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
 * Archivo: ReservacionRepository.java
 * Descripción: Acceso a datos de reservaciones.
 * Fecha: 15/12/2026
@@ -21,6 +22,12 @@ import com.proyecto.gimnasio.model.EstadoReserva;
 import com.proyecto.gimnasio.model.Reservacion;
 import com.proyecto.gimnasio.model.Usuario;
 
+/**
+ * Repositorio encargado del acceso a los datos de reservaciones.
+ * Permite consultar reservas activas e históricas, verificar cupos,
+ * duplicados y traslapes de horario, además de obtener información
+ * para el monitoreo y la generación de reportes.
+ */
 public interface ReservacionRepository extends JpaRepository<Reservacion, Long> {
 
     // Reservaciones de un cliente (activas e históricas)

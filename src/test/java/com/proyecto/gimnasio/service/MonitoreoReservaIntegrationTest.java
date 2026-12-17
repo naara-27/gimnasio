@@ -1,22 +1,22 @@
+
 /*
 * Universidad Central
 * Curso: Programación de Lenguajes de Cuarta Generación
 * Proyecto: Sistema de Reserva de Clases de Gimnasio
-* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
 * Archivo: MonitoreoReservaIntegrationTest.java
 * Descripción: Prueba de integración del monitoreo de reservas.
 * Fecha: 15/12/2026
 */
 package com.proyecto.gimnasio.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +33,11 @@ import com.proyecto.gimnasio.repository.ClaseGimnasioRepository;
 import com.proyecto.gimnasio.repository.PagoRepository;
 import com.proyecto.gimnasio.repository.UsuarioRepository;
 
+/**
+ * Clase de pruebas de integración que verifica el monitoreo de reservaciones,
+ * los filtros por clase y estado, y la actualización de los resultados
+ * después de cancelar una reservación.
+ */
 @SpringBootTest
 @Transactional
 class MonitoreoReservaIntegrationTest {

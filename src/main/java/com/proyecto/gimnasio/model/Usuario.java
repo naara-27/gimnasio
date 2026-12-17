@@ -1,8 +1,9 @@
+
 /*
 * Universidad Central
 * Curso: Programación de Lenguajes de Cuarta Generación
 * Proyecto: Sistema de Reserva de Clases de Gimnasio
-* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera(118300188)
+* Integrantes: Andrés Esteban Gómez Rojas (119140351), Asly Tatiana Rodriguez Murillo (208500681), Naara Taborda Herrera (118300188)
 * Archivo: Usuario.java
 * Descripción: Entidad que representa un usuario del sistema con sus credenciales y rol.
 * Fecha: 15/12/2026
@@ -24,6 +25,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Entidad que representa un usuario del sistema, incluyendo sus datos
+ * personales, credenciales, rol, estado y relaciones con pagos y reservaciones.
+ */
 @Entity
 @Table(name = "usuarios")
 public class Usuario {
