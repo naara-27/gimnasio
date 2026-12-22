@@ -43,6 +43,8 @@ public class SecurityConfig {
 
                                                 // Acceso público
                                                 .requestMatchers("/login", "/error", "/h2-console/**",
+                                                                "/recuperar-password", "/usuarios/recuperar-password",
+                                                                "/reset-password", "/usuarios/reset-password",
                                                                 "/css/**", "/js/**", "/images/**")
                                                 .permitAll()
 
