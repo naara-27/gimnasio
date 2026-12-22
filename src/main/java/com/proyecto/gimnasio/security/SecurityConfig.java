@@ -43,8 +43,6 @@ public class SecurityConfig {
 
                                                 // Acceso público
                                                 .requestMatchers("/login", "/error", "/h2-console/**",
-                                                                "/recuperar-password", "/usuarios/recuperar-password",
-                                                                "/reset-password", "/usuarios/reset-password",
                                                                 "/css/**", "/js/**", "/images/**")
                                                 .permitAll()
 
@@ -62,7 +60,8 @@ public class SecurityConfig {
                                                 .requestMatchers("/admin/reservas/**")
                                                 .hasRole("ADMIN")
 
-                                                // Módulo 5: Reservas activas, historial propio del cliente y cancelación del cliente
+                                                // Módulo 5: Reservas activas, historial propio del cliente y
+                                                // cancelación del cliente
                                                 .requestMatchers(
                                                                 "/reservas/activas",
                                                                 "/reservas/historial",
